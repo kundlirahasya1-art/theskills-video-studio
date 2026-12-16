@@ -11,8 +11,23 @@
 - Secrets (API key, token) kabhi file me mat daalo.
 - **Gemini bhi kaam karta hai (16 Dec 2026 se):** AI se photo/image/clip *generate* karna ho (YouTube ke liye ho ya kisi bhi website ke liye), ye iska kaam nahi hai — ye sirf FFmpeg se existing clips/photos edit karta hai. Wo kaam Mohit ke Kundli Rahasya Google ID (kundlirahasya1@gmail.com) ke Gemini account mein hota hai (pinned chat/skill "suresh"). Agar koi aisa task yahan aaye, Mohit ko bata do ki ye Gemini wali chat mein karna hai.
 - **Standing rule (Mohit, 16 Dec 2026) — har video par lagu, koi bhi brand, YouTube ho ya Instagram:**
-  1. **Asli logo use karo, khud mat banao.** Pehle brand ke apne repo me dekho (jaise `kundlirahasya` repo ka `brand/kr-video-logo-overlay.png`) — placeholder/invented logo kabhi mat banao.
+  1. **Brand ka apna logo asli use karo, khud mat banao.** Pehle brand ke apne repo me dekho (jaise `kundlirahasya` repo ka `brand/kr-video-logo-overlay.png`) — placeholder/invented logo kabhi mat banao.
   2. Logo akela kabhi mat lagao — logo ke saath/neeche channel/brand ka naam bhi likha hona chahiye (top-left par, watermark jagah par).
   3. Jahan bhi clips/photos chal rahi hon, un par kuch na kuch text zaroor dikhna chahiye, aur wo **animated** ho (fade/slide/typing jaisa kuch move/appear kare) — plain static text kabhi mat chhodo.
-  4. **Bottom bar poori video mein:** left side site URL, right side "Follow us" + Facebook/Instagram icon — caption text se overlap na ho.
-  5. **Speed default normal/natural** — heavy slow-motion (2x se zyada stretch) sirf tab jab Mohit explicitly bole.
+  4. **Speed default normal/natural** — heavy slow-motion (2x se zyada stretch) sirf tab jab Mohit explicitly bole.
+  5. **Social icons (YouTube/Instagram/Facebook) asli downloaded logo se banao, hath se mat draw karo.** Npm package `simple-icons` se official brand-shape+color SVG nikalo, `rsvg-convert` se PNG banao (network allow hai for npm/pip registries):
+     ```
+     cd /tmp && mkdir sm_icons && cd sm_icons && npm install simple-icons --no-save --silent
+     cd node_modules/simple-icons/icons
+     sed 's/<svg /<svg fill="#1877F2" /' facebook.svg > facebook_colored.svg   # FB blue
+     sed 's/<svg /<svg fill="#E1306C" /' instagram.svg > instagram_colored.svg # IG pink
+     sed 's/<svg /<svg fill="#FF0000" /' youtube.svg > youtube_colored.svg    # YT red
+     rsvg-convert -w 400 -h 400 facebook_colored.svg -o fb_icon.png   # waisa hi instagram/youtube ke liye
+     ```
+     Ye official-jaisa shape+color icon deta hai (open-license, "follow us" use ke liye hi bana hai) — isse behtar kabhi mat samjho hath se draw kiya glyph use karna.
+  6. **Final approved layout (16 Dec 2026, "Sun in 1st House" video se):**
+     - Top-left: brand ka apna logo + naam (e.g. "Kundli Rahasya" + kundlirahasya.com), chhota sa.
+     - Top-right: YouTube ka real logo (upar se nikala), neeche channel ka naam.
+     - Bottom bar (poori video mein, caption se upar, ~110px): left Instagram icon + page handle, center website naam bada, right Facebook icon + page handle.
+     - **Center of frame hamesha clear** — koi overlay beech mein nahi, sirf corners/edges par.
+     - Video-wide ek hi full-frame transparent PNG overlay banao (sab elements uss par) aur ek hi ffmpeg `overlay=0:0` pass se poori video par laga do — har element alag-alag overlay karne se behtar.

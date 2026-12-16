@@ -9,3 +9,4 @@
 - AI-generated "hyper-realistic" clips yahan nahi banti: unrealistic vaade mat karo (docs/realism.md).
 - Kisi asli insaan ki shakal/awaaz ka deepfake mat banao.
 - Secrets (API key, token) kabhi file me mat daalo.
+- **Gemini bhi kaam karta hai (16 Dec 2026 se):** AI se photo/image/clip *generate* karna ho (YouTube ke liye ho ya kisi bhi website ke liye), ye iska kaam nahi hai — ye sirf FFmpeg se existing clips/photos edit karta hai. Wo kaam Mohit ke Kundli Rahasya Google ID (kundlirahasya1@gmail.com) ke Gemini account mein hota hai (pinned chat/skill "suresh"). Agar koi aisa task yahan aaye, Mohit ko bata do ki ye Gemini wali chat mein karna hai.

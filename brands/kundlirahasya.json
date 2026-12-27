@@ -6,5 +6,10 @@
   "bg": "#2B1055",
   "fg": "#FFE9A8",
   "outline": "#000000",
-  "note": "Rang/font apne hisaab se badlo. Hindi ke liye Devanagari font chahiye (Mac: Kohinoor Devanagari)."
+  "note": "Rang/font apne hisaab se badlo. Hindi ke liye Devanagari font chahiye (Mac: Kohinoor Devanagari).",
+  "name_en": "Kundli Rahasya",
+  "logo": "brands/assets/kundlirahasya-logo-overlay.png",
+  "highlight": "#FFD54A",
+  "chip": "#2B1055",
+  "scene_text_size": 74
 }

@@ -6,6 +6,8 @@ Subcommands:
   reel       video clips joined into one 9:16 (or 16:9) video (+ voice/music/captions)
   textcards  big-text cards on a colour background (+ voice/music)
   shorts     cut one long video into many short vertical clips
+  build      scenes.json se poora branded video (animated captions, transitions, logo, end card)
+  web        'Mera Video Banao' web page (drag-drop, localhost)
   captions   turn a plain-text script into an .srt (timed to a given duration or audio)
 
 Run `python3 vs.py <subcommand> -h` for options. Needs: ffmpeg, ffprobe, python3.
@@ -361,6 +363,7 @@ def main():
     s = sp.add_parser("captions"); s.add_argument("--script", required=True); s.add_argument("--seconds", type=float)
     s.add_argument("--audio"); s.add_argument("--words", type=int, default=6); s.add_argument("--out", default="output/captions.srt")
     s.set_defaults(f=cmd_captions)
+    import vs_build, vs_web; vs_build.add_parser(sp, ASPECTS); vs_web.add_parser(sp)
     a = p.parse_args(); need("ffprobe"); a.f(a)
 
 

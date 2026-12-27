@@ -43,6 +43,25 @@ python3 vs.py captions --script input/script.txt --audio input/voice.mp3 --out o
 ```
 `--aspect 16:9` (YouTube) ya `1:1` bhi chalta hai. Default 9:16.
 
+## Naya: CapCut jaisa nateeja (build) + web page
+**1) Ek command (`build`)** — scenes.json se poora branded video: Devanagari animated captions (shabd ek-ek chamakte hain),
+animated screen-text, transitions, logo + English naam chip (top-left), bottom bar (site), end card (subscribe / follow / bell),
+awaaz loudnorm, aur aakhir mein frame check (`*_check/`).
+```bash
+python3 vs.py build --scenes input/scenes.json --voice input/voice.mp3 --brand kundlirahasya \
+  --platform youtube --aspect 16:9 --xfade 0.4 --out output/video.mp4
+# AI watermark hatana ho: --delogo x=568:y=1126:w=64:h=64   |   music: --music input/music.mp3
+```
+`scenes.json`: `{"scenes":[{"clip":"a.mp4","text":"screen par","say":"bolne wala text","sec":8}, ...]}` (clip input/ke saath wale folder mein).
+Namuna: `templates/example-scenes.json`. Tayyar template: `templates/sarkari-naukri-youtube.json` (20 scenes).
+Captions ki timing text ki lambai se andaza hai; pakki timing ke liye `docs/whisper.md`.
+
+**2) Web page ("Mera Video Banao")**
+```bash
+python3 vs.py web        # phir browser mein http://127.0.0.1:8765
+```
+Template chuno, clips ek saath daalo (naam ke order mein), awaaz daalo, "Banao". Sirf aapke computer par chalta hai.
+
 ## Brands
 `brands/kundlirahasya.json`, `easymeds.json`, `theskills.json`: rang, font, caption size. Apne hisaab se badlo.
 **Hindi captions** ke liye Devanagari font chahiye. Mac par `Kohinoor Devanagari` pehle se hota hai.

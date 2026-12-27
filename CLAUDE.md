@@ -9,6 +9,7 @@
 - AI-generated "hyper-realistic" clips yahan nahi banti: unrealistic vaade mat karo (docs/realism.md).
 - Kisi asli insaan ki shakal/awaaz ka deepfake mat banao.
 - Secrets (API key, token) kabhi file me mat daalo.
+- **Reel format template (27 Dec 2026):** `docs/template-ad-insight-explainer.md` — ek reusable "insight explainer" reel structure (talking-head + illustration cutaways + ek authority/statue card), teeno brands (kundlirahasya/easymeds/theskills) ke liye. Jab Mohit "is format mein" ya ek gyan/explainer-type reel maange, pehle ye doc padho.
 - **Gemini bhi kaam karta hai (16 Dec 2026 se):** AI se photo/image/clip *generate* karna ho (YouTube ke liye ho ya kisi bhi website ke liye), ye iska kaam nahi hai — ye sirf FFmpeg se existing clips/photos edit karta hai. Wo kaam Mohit ke Kundli Rahasya Google ID (kundlirahasya1@gmail.com) ke Gemini account mein hota hai (pinned chat/skill "suresh"). Agar koi aisa task yahan aaye, Mohit ko bata do ki ye Gemini wali chat mein karna hai.
 - **Standing rule (Mohit, 16 Dec 2026) — har video par lagu, koi bhi brand, YouTube ho ya Instagram:**
   1. **Brand ka apna logo asli use karo, khud mat banao.** Pehle brand ke apne repo me dekho (jaise `kundlirahasya` repo ka `brand/kr-video-logo-overlay.png`) — placeholder/invented logo kabhi mat banao.

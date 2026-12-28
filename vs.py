@@ -106,12 +106,181 @@ def resolve_captions(arg, total):
     return txt if p.suffix.lower() == ".srt" else script_to_srt(txt, total)
 
 
+# ---------- text-based editing (28 Dec 2026) ----------
+# Idea: Premiere/Descript jaise tools mein transcript se line delete karo to clip khud kat jaati hai.
+# Apna version: ek .srt (apna banaya hua ya kahin se transcribe kiya hua) lo, usme se Mohit jo lines
+# hata de (galti, pause, filler), unhi lines ke time-range video se bhi hata do — bacha hua seamlessly
+# jud jaata hai ("ripple cut"), aur ek retimed .srt bhi saath mein ban jaata hai.
+_SRT_TIME_RE = re.compile(r"(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)")
+
+
+def parse_srt(path):
+    """Simple, dependency-free .srt reader -> [{"start":sec,"end":sec,"text":str}, ...], time order."""
+    txt = Path(path).read_text(encoding="utf-8")
+    entries = []
+    for block in re.split(r"\n\s*\n", txt.strip()):
+        lines = [l for l in block.splitlines() if l.strip() != ""]
+        tline = next((l for l in lines if "-->" in l), None)
+        if not tline:
+            continue
+        m = _SRT_TIME_RE.search(tline)
+        if not m:
+            continue
+        h1, m1, s1, ms1, h2, m2, s2, ms2 = map(int, m.groups())
+        start = h1 * 3600 + m1 * 60 + s1 + ms1 / 1000
+        end = h2 * 3600 + m2 * 60 + s2 + ms2 / 1000
+        text = "\n".join(lines[lines.index(tline) + 1:]).strip()
+        if end > start:
+            entries.append({"start": start, "end": end, "text": text})
+    entries.sort(key=lambda e: e["start"])
+    return entries
+
+
+def cmd_edit(a):
+    """SRT mein jo lines bach gayi hain unhi ke time-range video se nikaal kar jod do."""
+    need("ffmpeg"); ensure_out(a)
+    entries = parse_srt(a.srt)
+    if not entries:
+        sys.exit("SRT mein koi caption nahi mila — pehle usme kuch lines rehne do.")
+    src_dur = duration(a.video)
+    segs, pad = [], a.pad
+    for e in entries:
+        s = max(0.0, e["start"] - pad)
+        en = min(src_dur, e["end"] + pad)
+        if segs and s < segs[-1][1]:
+            s = segs[-1][1]  # pichle kept segment se overlap na ho
+        if en > s:
+            segs.append([s, en, e["text"]])
+    if not segs:
+        sys.exit("Koi valid segment nahi bacha (pad bahut zyada ho sakta hai).")
+    has_audio = bool(subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+         "-of", "csv=p=0", str(a.video)], capture_output=True, text=True).stdout.strip())
+    fc, vlabels, alabels = [], [], []
+    for i, (s, en, _) in enumerate(segs):
+        fc.append(f"[0:v]trim=start={s:.3f}:end={en:.3f},setpts=PTS-STARTPTS[v{i}]")
+        vlabels.append(f"[v{i}]")
+        if has_audio:
+            fc.append(f"[0:a]atrim=start={s:.3f}:end={en:.3f},asetpts=PTS-STARTPTS[a{i}]")
+            alabels.append(f"[a{i}]")
+    n = len(segs)
+    if has_audio:
+        fc.append("".join(v + a for v, a in zip(vlabels, alabels)) + f"concat=n={n}:v=1:a=1[outv][outa]")
+        maps = ["-map", "[outv]", "-map", "[outa]"]
+    else:
+        fc.append("".join(vlabels) + f"concat=n={n}:v=1:a=0[outv]")
+        maps = ["-map", "[outv]"]
+    cmd = ["ffmpeg", "-y", "-i", str(a.video), "-filter_complex", ";".join(fc)] + maps + \
+          ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
+    if has_audio:
+        cmd += ["-c:a", "aac", "-b:a", "192k"]
+    cmd += ["-movflags", "+faststart", str(Path(a.out).resolve())]
+    run(cmd)
+    out_srt = Path(a.out).with_suffix(".srt")
+    t, lines = 0.0, []
+    for i, (s, en, text) in enumerate(segs, 1):
+        d = en - s
+        lines.append(f"{i}\n{ts(t)} --> {ts(t + d)}\n{text}\n")
+        t += d
+    out_srt.write_text("\n".join(lines), encoding="utf-8")
+    kept = sum(en - s for s, en, _ in segs)
+    print(f"Ban gaya: {a.out}  ({kept:.1f} sec, {n} segments, {src_dur - kept:.1f} sec kaata gaya). "
+          f"Retimed captions: {out_srt.name}")
+
+
+# ---------- auto-reframe (28 Dec 2026) ----------
+# Plain center-crop (jo pehle hamesha hota tha) subject ko bich me se kaat sakta hai agar wo frame ke
+# ek side par ho. Ye ffmpeg ke built-in edgedetect+bbox filters se (koi naya pip package nahi — isi
+# repo ke "FFmpeg + stdlib only" niyam ke mutaabiq) andaza lagata hai subject kahan hai, aur usi ke
+# hisaab se crop ka x/y khiska deta hai. Subject saaf na mile to None return karke plain center-crop
+# par wapas chala jaata hai — kabhi galat/ajeeb crop risk nahi leta.
+_BBOX_RE = re.compile(r"x1:(\d+)\s+x2:(\d+)\s+y1:(\d+)\s+y2:(\d+)\s+w:(\d+)\s+h:(\d+)")
+
+
+def probe_wh(path):
+    r = run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+             "stream=width,height", "-of", "csv=s=x:p=0", str(path)])
+    w, h = r.stdout.strip().split("x")
+    return int(w), int(h)
+
+
+def _bbox_centroid(path, start=0.0, dur=None, samples=8, analysis_w=320):
+    """Subject ka (x_frac, y_frac) andaaza, 0..1, poore frame ke andar. Signal saaf na ho to None.
+    Top 6% aur bottom 20% (jahan captions/hook/CTA/watermark aam taur par rehte hain) analysis se
+    pehle hi kaat dete hain — warna burned-in text apni jagah ko hi "subject" samajh kar reframe
+    ko udhar khainch leta hai.
+    Note: ffmpeg ke `bbox` filter ka apna print-line wala "w:"/"h:" box ka size hota hai (x2-x1/y2-y1
+    jaisa hi), analysis FRAME ka size nahi — isliye frame ka width/height khud (scale se) tay karte
+    hain, bbox ke print se nahi."""
+    top_m, bot_m = 0.06, 0.20
+    try:
+        sw, sh = probe_wh(path)
+    except Exception:
+        return None, None
+    if not sw or not sh:
+        return None, None
+    fw = analysis_w
+    fh = max(2, int(round(analysis_w * (sh * (1 - top_m - bot_m) / sw) / 2)) * 2)
+    d = dur if dur else max(duration(path) - start, 0.5)
+    step = max(d / samples, 0.25)
+    vf = (f"select='not(mod(n\\,{max(int(FPS * step), 1)}))',"
+          f"crop=iw:ih*{1 - top_m - bot_m:.2f}:0:ih*{top_m:.2f},"
+          f"scale={fw}:{fh},edgedetect=mode=colormix,bbox=min_val=24")
+    cmd = ["ffmpeg", "-ss", f"{start:.2f}", "-t", f"{d:.2f}", "-i", str(path), "-vf", vf, "-f", "null", "-"]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    pts = []
+    for m in _BBOX_RE.finditer(r.stderr):
+        x1, x2, y1, y2 = map(int, m.groups()[:4])
+        if (x2 - x1) < fw * 0.92 or (y2 - y1) < fh * 0.92:  # pura-frame box = koi saaf subject nahi
+            pts.append(((x1 + x2) / 2 / fw, (y1 + y2) / 2 / fh))
+    if not pts:
+        return None, None
+    xs = sorted(p[0] for p in pts); ys = sorted(p[1] for p in pts)
+    cx = xs[len(xs) // 2]  # median = ek-aadh ajeeb frame se bach jaata hai
+    cy_local = ys[len(ys) // 2]
+    cy = top_m + cy_local * (1 - top_m - bot_m)  # wapas poore-frame fraction mein
+    return cx, cy
+
+
+def smart_crop_offset(path, w, h, start=0.0, dur=None):
+    """`scale=w:h:force_original_aspect_ratio=increase,crop=w:h` ke liye content-aware (x, y).
+    Dono None aaye to caller plain center-crop use kare (ffmpeg ka default)."""
+    try:
+        sw, sh = probe_wh(path)
+    except Exception:
+        return None, None
+    if not sw or not sh:
+        return None, None
+    scale = max(w / sw, h / sh)
+    scaled_w, scaled_h = sw * scale, sh * scale
+    excess_x, excess_y = scaled_w - w, scaled_h - h
+    if excess_x <= 1 and excess_y <= 1:
+        return None, None  # aspect pehle se match karta hai, reframe karne ko kuch nahi
+    cx_frac, cy_frac = _bbox_centroid(path, start=start, dur=dur)
+    if cx_frac is None:
+        return None, None
+    if excess_x >= excess_y:
+        x = int(round(cx_frac * scaled_w - w / 2))
+        return max(0, min(x, int(scaled_w - w))), 0
+    else:
+        y = int(round(cy_frac * scaled_h - h / 2))
+        return 0, max(0, min(y, int(scaled_h - h)))
+
+
 # ---------- final mux ----------
+# Har grade mein eq/colorbalance ke upar ek asli per-channel tone CURVE bhi hai (28 Dec 2026 upgrade) —
+# sirf brightness/contrast slider nahi, balki shadows/midtones/highlights alag-alag curve se control hote
+# hain (jaisa DaVinci/Premiere ke LUT-jaisa look karte hain). Point format: "x/y x/y ..." (0..1 range).
 GRADES = {
-    "warm":   "eq=contrast=1.06:saturation=1.18,colorbalance=rs=0.06:gs=0.01:bs=-0.06:rm=0.04:bm=-0.04",
-    "cinema": "eq=contrast=1.14:saturation=0.92:gamma=0.96,colorbalance=rs=-0.03:bs=0.05:rh=0.05:bh=-0.03,vignette=PI/5",
-    "bright": "eq=brightness=0.04:contrast=1.05:saturation=1.22",
-    "punch":  "eq=contrast=1.12:saturation=1.3,unsharp=5:5:0.6",
+    "warm":   ("eq=contrast=1.06:saturation=1.18,colorbalance=rs=0.06:gs=0.01:bs=-0.06:rm=0.04:bm=-0.04,"
+               "curves=r='0/0.01 0.5/0.53 1/1':g='0/0 0.5/0.5 1/0.98':b='0/0 0.5/0.46 1/0.9'"),
+    "cinema": ("eq=contrast=1.14:saturation=0.92:gamma=0.96,colorbalance=rs=-0.03:bs=0.05:rh=0.05:bh=-0.03,vignette=PI/5,"
+               # teal shadows / orange highlights: shadows mein blue thoda upar, highlights mein blue neeche
+               "curves=r='0/0 0.25/0.22 0.5/0.52 0.75/0.8 1/0.97':"
+               "g='0/0 0.25/0.23 0.5/0.5 0.75/0.76 1/0.95':"
+               "b='0/0.03 0.25/0.26 0.5/0.48 0.75/0.7 1/0.88'"),
+    "bright": "eq=brightness=0.04:contrast=1.05:saturation=1.22,curves=master='0/0.02 0.25/0.22 0.75/0.8 1/0.99'",
+    "punch":  "eq=contrast=1.12:saturation=1.3,unsharp=5:5:0.6,curves=master='0/0 0.2/0.11 0.5/0.5 0.8/0.89 1/1'",
 }
 LOGO_POS = {"br": "W-w-40:H-h-40", "bl": "40:H-h-40", "tr": "W-w-40:40", "tl": "40:40"}
 
@@ -253,7 +422,11 @@ def cmd_reel(a):
         lines = []
         for i, clip in enumerate(a.clips):
             o = tmp / f"c{i}.mp4"
-            vf = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={FPS},format=yuv420p"
+            cx, cy = smart_crop_offset(clip, w, h) if getattr(a, "auto_reframe", False) else (None, None)
+            crop = f"crop={w}:{h}:{cx}:{cy}" if cx is not None else f"crop={w}:{h}"
+            if cx is not None:
+                print(f"  auto-reframe {Path(clip).name}: crop x={cx} y={cy}")
+            vf = f"scale={w}:{h}:force_original_aspect_ratio=increase,{crop},fps={FPS},format=yuv420p"
             run(["ffmpeg", "-y", "-i", clip, "-an", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(o)])
             lines.append(f"file '{o}'")
         joined = tmp / "joined.mp4"
@@ -317,11 +490,18 @@ def cmd_shorts(a):
     print(f"{total/60:.1f} min ki video se {n} short bana raha hoon ({a.seg} sec har ek).")
     for i in range(n):
         o = Path(a.outdir) / f"short_{i+1:03}.mp4"
+        seg_start = a.start + i * a.seg
+        cx = cy = None
+        if getattr(a, "auto_reframe", False) and not a.blur:
+            cx, cy = smart_crop_offset(a.input, w, h, start=seg_start, dur=a.seg)
+            if cx is not None:
+                print(f"  auto-reframe short {i+1}: crop x={cx} y={cy}")
+        crop = f"crop={w}:{h}:{cx}:{cy}" if cx is not None else f"crop={w}:{h}"
         if a.blur:   # full frame on top of blurred copy (no cropping of people/text)
             fc = (f"[0:v]split[a][b];[a]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},boxblur=30:5[bg];"
                   f"[b]scale={w}:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,fps={FPS},format=yuv420p[v]")
         else:
-            fc = f"[0:v]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={FPS},format=yuv420p[v]"
+            fc = f"[0:v]scale={w}:{h}:force_original_aspect_ratio=increase,{crop},fps={FPS},format=yuv420p[v]"
         run(["ffmpeg", "-y", "-ss", f"{a.start + i*a.seg:.2f}", "-t", str(a.seg), "-i", a.input,
              "-filter_complex", fc, "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast",
              "-crf", "21", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(o)])
@@ -353,16 +533,25 @@ def main():
     s = sp.add_parser("reel"); s.add_argument("--clips", nargs="+", required=True)
     s.add_argument("--xfade", type=float, default=0, help="clips ke beech transition (sec), jaise 0.5")
     s.add_argument("--transition", default="fade", help="fade, dissolve, wipeleft, slideleft, circleopen, ...")
+    s.add_argument("--auto-reframe", action="store_true",
+                   help="plain center-crop ki jagah subject dhoondh kar crop karo (16:9<->9:16/1:1 ke liye)")
     common(s); s.set_defaults(f=cmd_reel)
     s = sp.add_parser("textcards"); s.add_argument("--script", required=True, help="har line ek card")
     s.add_argument("--sec", type=float, default=3); common(s); s.set_defaults(f=cmd_textcards)
     s = sp.add_parser("shorts"); s.add_argument("--input", required=True); s.add_argument("--outdir", default="output/shorts")
     s.add_argument("--seg", type=int, default=45); s.add_argument("--start", type=float, default=0)
     s.add_argument("--count", type=int, help="max kitne shorts"); s.add_argument("--blur", action="store_true", help="blur background, poori frame dikhao")
+    s.add_argument("--auto-reframe", action="store_true", help="har short ka crop subject dekh kar lagao, center se nahi")
     s.set_defaults(f=cmd_shorts)
     s = sp.add_parser("captions"); s.add_argument("--script", required=True); s.add_argument("--seconds", type=float)
     s.add_argument("--audio"); s.add_argument("--words", type=int, default=6); s.add_argument("--out", default="output/captions.srt")
     s.set_defaults(f=cmd_captions)
+    s = sp.add_parser("edit", help="SRT se line delete karo -> wahi hissa video se bhi kat jayega (text-based editing)")
+    s.add_argument("--video", required=True); s.add_argument("--srt", required=True,
+                   help="caption .srt jisme se tumne unwanted lines delete kar di hain")
+    s.add_argument("--pad", type=float, default=0.12, help="har kept segment ke start/end mein itna extra second")
+    s.add_argument("--out", required=True)
+    s.set_defaults(f=cmd_edit)
     import vs_build, vs_web; vs_build.add_parser(sp, ASPECTS); vs_web.add_parser(sp)
     a = p.parse_args(); need("ffprobe"); a.f(a)
 

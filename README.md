@@ -46,10 +46,10 @@ python3 vs.py captions --script input/script.txt --audio input/voice.mp3 --out o
 ## Naya: CapCut jaisa nateeja (build) + web page
 **1) Ek command (`build`)** — scenes.json se poora branded video: Devanagari animated captions (shabd ek-ek chamakte hain),
 animated screen-text, transitions, logo + English naam chip (top-left), bottom bar (site), end card (subscribe / follow / bell),
-awaaz loudnorm, aur aakhir mein frame check (`*_check/`).
+awaaz (highpass + loudnorm, music par auto-ducking), aur aakhir mein frame check (`*_check/`).
 ```bash
 python3 vs.py build --scenes input/scenes.json --voice input/voice.mp3 --brand kundlirahasya \
-  --platform youtube --aspect 16:9 --xfade 0.4 --out output/video.mp4
+  --aspect 9:16 --xfade 0 --out output/video.mp4
 # AI watermark hatana ho: --delogo x=568:y=1126:w=64:h=64   |   music: --music input/music.mp3
 ```
 `scenes.json`: `{"scenes":[{"clip":"a.mp4","text":"screen par","say":"bolne wala text","sec":8}, ...]}` (clip input/ke saath wale folder mein).
@@ -73,3 +73,6 @@ Voice-over ki lambi file + bahut saari photos/clips do. FFmpeg ko koi limit nahi
 
 ## Free hyper-realistic ke raaste (honest)
 Dekho `docs/realism.md`.
+
+## build v2 (28 Dec 2026)
+Ek full-frame overlay, preflight checks, honest-marketing lint, 4x2 QA sheet, optional Whisper timing aur edge-tts. Dekho `docs/build-v2.md` aur `docs/audio-fallback.md`. Default `--platform none` (Reels mein beech ka end card nahi).

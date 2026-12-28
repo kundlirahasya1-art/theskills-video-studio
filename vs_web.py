@@ -170,7 +170,7 @@ class H(BaseHTTPRequestHandler):
         sj.write_text(json.dumps({"scenes": clean}, ensure_ascii=False), encoding="utf-8")
         out = OUT / f"web_{jid}.mp4"
         cmd = [sys.executable, str(HERE / "vs.py"), "build", "--scenes", str(sj), "--brand", safe(d.get("brand", "kundlirahasya")),
-               "--platform", d.get("platform", "youtube"), "--aspect", d.get("aspect", "9:16"),
+               "--platform", d.get("platform", "none"), "--aspect", d.get("aspect", "9:16"),
                "--transition", re.sub(r"[^a-z]", "", d.get("transition", "fade")) or "fade", "--out", str(out)]
         if d.get("voice"):
             cmd += ["--voice", str(UP / safe(d["voice"]))]

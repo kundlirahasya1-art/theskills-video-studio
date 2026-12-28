@@ -32,3 +32,8 @@
      - Bottom bar (poori video mein, caption se upar, ~110px): left Instagram icon + page handle, center website naam bada, right Facebook icon + page handle.
      - **Center of frame hamesha clear** — koi overlay beech mein nahi, sirf corners/edges par.
      - Video-wide ek hi full-frame transparent PNG overlay banao (sab elements uss par) aur ek hi ffmpeg `overlay=0:0` pass se poori video par laga do — har element alag-alag overlay karne se behtar.
+
+- **build v2 (28 Dec 2026):** `docs/build-v2.md` padho. `build` ab: default `--platform none`; ek full-frame overlay PNG (`vs_overlay.py`, approved layout, beech khaali); voice `highpass+loudnorm`, music par sidechain ducking; `--words` (optional `tools/whisper_srt.py`); render se pehle ffprobe preflight + honest-marketing lint; aakhir mein ek 4x2 QA contact-sheet (`*_qa.png`) — use dekho, beech khaali aur text/logo sahi hai ya nahi.
+- **Awaaz:** pehle ElevenLabs Aarav (Mohit mp3 khud download karta hai). Block ho to `docs/audio-fallback.md` (edge-tts `hi-IN-MadhurNeural`, optional).
+- **Max 2 posts/din** (Jinn rule). Instagram par post Mohit khud karta hai; public action sirf uske saaf OK ke baad.
+- Sirf free/open-source tools. Naya paid API nahi. Blender ka kuch nahi badla.

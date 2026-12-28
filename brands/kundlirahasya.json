@@ -11,5 +11,15 @@
   "logo": "brands/assets/kundlirahasya-logo-overlay.png",
   "highlight": "#FFD54A",
   "chip": "#2B1055",
-  "scene_text_size": 74
+  "scene_text_size": 74,
+  "instagram_handle": "",
+  "facebook_handle": "",
+  "youtube_name": "",
+  "handles_note": "Handles khaali = brand ka naam dikhega. Asli @handle yahan bharo (invent mat karo).",
+  "logo_crop": [
+    0,
+    0,
+    240,
+    240
+  ]
 }

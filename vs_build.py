@@ -2,12 +2,15 @@
 
 Input: scenes.json (har scene: clip, say (bolne wala text), text (screen par animated), sec (optional)).
 Karta hai: clips normalize + transitions, animated on-screen text, karaoke captions (word highlight),
-logo top-left + English naam chip, bottom bar (site), end card (subscribe/follow/bell), awaaz loudnorm,
-AI watermark delogo (optional), aur aakhir mein frame check (frames + top-left crop).
-Sirf Python standard library + ffmpeg.
+ek hi full-frame overlay PNG (vs_overlay.py: logo+naam+site, YT, bottom bar IG/site/FB), awaaz (highpass + loudnorm,
+music par sidechain ducking), AI watermark delogo (optional), pre-render ffprobe checks (preflight),
+honest-marketing lint, aur aakhir mein ek 4x2 QA contact-sheet PNG.
+Sirf Python standard library + ffmpeg (+ rsvg-convert overlay ke liye).
 """
 import json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vs_overlay
 
 HERE = Path(__file__).resolve().parent
 ASPECTS = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}
@@ -59,6 +62,122 @@ def _karaoke(say, dur, hold=0.15):
     return out
 
 
+def _karaoke_words(words, st, du, hold=0.15):
+    """Asli word timestamps (tools/whisper_srt.py) se karaoke. words = [{"w","s","e"}...] poori video ke time mein."""
+    ws = [x for x in words if st - 0.05 <= x["s"] < st + du]
+    if not ws:
+        return None
+    out = []
+    for i in range(0, len(ws), 5):
+        c = ws[i:i + 5]
+        a = max(c[0]["s"] - st, 0.0)
+        b = min(c[-1]["e"] - st, du)
+        parts = []
+        for j, x in enumerate(c):
+            nxt = c[j + 1]["s"] if j + 1 < len(c) else x["e"]
+            parts.append("{\\kf%d}%s" % (max(int(round((nxt - x["s"]) * 100)), 1), _esc(x["w"])))
+        out.append((a, max(b, a + 0.2), " ".join(parts)))
+    return out
+
+
+# Honest-marketing lint (standing rule). Ye shabd video text/bolne wale text mein aaye to build ruk jata hai.
+BANNED = [
+    (r"\bfree\b|मुफ़?्त|मुफ्त|फ्री|निःशुल्क|नि:शुल्क", "'free/मुफ़्त' shabd mana hai"),
+    (r"guarantee|गारंटी|पक्का\s+(रिज़ल्ट|नतीजा|फल)", "pakke result/guarantee ka vaada mana hai"),
+    (r"आख़िरी\s+मौका|आखिरी\s+मौका|सिर्फ\s+आज|last\s+chance|hurry", "nakli urgency/deadline mana hai"),
+    (r"बर्बाद|सर्वनाश|अशुभ\s+होगा|मौत|तबाह|कंगाल\s+हो", "darr dikha kar bechna mana hai"),
+    (r"fake\s+review|\d+\s*\+?\s*(happy|खुश)\s*(customers|ग्राहक)", "nakli review/dawa mana hai"),
+]
+
+
+def lint_scenes(scenes, strict=True):
+    errs, warns = [], []
+    for i, sc in enumerate(scenes, 1):
+        for key in ("text", "say"):
+            for pat, why in BANNED:
+                if sc.get(key) and re.search(pat, sc[key], re.I):
+                    errs.append(f"scene {i} [{key}]: {why}: '{sc[key][:50]}'")
+        if not (sc.get("text") or "").strip():
+            (errs if strict else warns).append(f"scene {i}: screen par animated text nahi (standing rule 3). 'text' likho.")
+    return errs, warns
+
+
+def _probe(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                        "stream=width,height,r_frame_rate,avg_frame_rate:format=duration", "-of", "json", str(path)],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    try:
+        j = json.loads(r.stdout)
+        st = j["streams"][0]
+        n, d = st["avg_frame_rate"].split("/")
+        fps = float(n) / float(d) if float(d) else 0.0
+        return {"w": int(st["width"]), "h": int(st["height"]), "fps": fps, "dur": float(j["format"]["duration"])}
+    except Exception:
+        return None
+
+
+def preflight(scenes, base, w, h, voice=None, strict=True):
+    """Render se pehle ffprobe: missing clip, resolution, fps, duration. Errors par build ruk jata hai."""
+    errs, warns = lint_scenes(scenes, strict)
+    total = 0.0
+    for i, sc in enumerate(scenes, 1):
+        sec = float(sc["sec"]) if sc.get("sec") else None
+        if sc.get("clip"):
+            cp = base / sc["clip"]
+            if not cp.exists():
+                errs.append(f"scene {i}: clip nahi mili: {cp}"); total += sec or 4.0; continue
+            pr = _probe(cp)
+            if not pr:
+                errs.append(f"scene {i}: clip padhi nahi ja rahi (ffprobe fail): {cp.name}"); total += sec or 4.0; continue
+            if pr["w"] < w // 2 or pr["h"] < h // 2:
+                errs.append(f"scene {i}: {cp.name} bahut chhoti hai ({pr['w']}x{pr['h']}), chahiye ~{w}x{h}")
+            elif (pr["w"], pr["h"]) != (w, h):
+                warns.append(f"scene {i}: {cp.name} {pr['w']}x{pr['h']} hai, {w}x{h} par scale+crop hogi")
+            if pr["fps"] < 20 or pr["fps"] > 61:
+                warns.append(f"scene {i}: {cp.name} fps {pr['fps']:.1f} ajeeb hai (output {FPS} fps)")
+            if pr["dur"] < 0.5:
+                errs.append(f"scene {i}: {cp.name} sirf {pr['dur']:.2f}s ki hai")
+            if sec and pr["dur"] + 0.05 < sec:
+                warns.append(f"scene {i}: {cp.name} {pr['dur']:.1f}s ki hai par sec={sec:g}; clip dohrayegi (slow-motion nahi)")
+            if pr["w"] / pr["h"] > 1.2 and h > w:
+                warns.append(f"scene {i}: {cp.name} landscape hai, 9:16 mein crop hogi (kinare kat sakte hain)")
+            total += sec or pr["dur"]
+        else:
+            total += sec or 4.0
+    if voice:
+        vp = Path(voice)
+        if not vp.exists():
+            errs.append(f"voice file nahi mili: {vp}")
+        else:
+            vd = _dur(vp)
+            if vd > total + 0.3:
+                warns.append(f"voice ({vd:.1f}s) scenes ({total:.1f}s) se lambi hai; aakhir ki awaaz kat jayegi")
+    if shutil.which("fc-list"):
+        fl = subprocess.run(["fc-list", ":lang=hi", "family"], capture_output=True, text=True).stdout
+        if not fl.strip():
+            warns.append("Devanagari font nahi mila (Mac par Kohinoor Devanagari hota hai). Hindi text dabbe (tofu) dikh sakta hai")
+    return errs, warns
+
+
+def qa_sheet(video, w, h, out_png=None):
+    """4x2 contact sheet: 8 frames ek PNG mein (logo/text/bar/center khaali? ek nazar mein)."""
+    out_png = Path(out_png) if out_png else Path(video).with_suffix("").parent / (Path(video).stem + "_qa.png")
+    tot = _dur(video)
+    pts = [min(max(tot * f, 0.4), max(tot - 0.2, 0.4)) for f in (0.02, 0.15, 0.30, 0.45, 0.60, 0.75, 0.88, 0.99)]
+    tw = 270 if h >= w else 480
+    th = int(tw * h / w)
+    cmd = ["ffmpeg", "-y"]
+    for t in pts:
+        cmd += ["-ss", f"{t:.2f}", "-i", video]
+    fc = [f"[{i}:v]scale={tw}:{th},setsar=1[s{i}]" for i in range(8)]
+    lay = "|".join(f"{(i % 4) * tw}_{(i // 4) * th}" for i in range(8))
+    fc.append("".join(f"[s{i}]" for i in range(8)) + f"xstack=inputs=8:layout={lay}[o]")
+    _run(cmd + ["-filter_complex", ";".join(fc), "-map", "[o]", "-frames:v", "1", out_png])
+    return out_png
+
+
 def build_ass(scenes, starts, durs, total, w, h, brand, opts):
     s = min(w, h) / 1080.0
     font = brand.get("font", "Arial")
@@ -85,12 +204,10 @@ def build_ass(scenes, starts, durs, total, w, h, brand, opts):
             a, b = st + 0.15, st + du - 0.1
             ev(a, b, "Txt", "{\\an8\\fad(350,300)\\move(%d,%d,%d,%d,0,450)}%s" % (cx, y0, cx, y1, _esc(sc["text"])))
         if sc.get("say") and not opts.get("no_captions"):
-            for a, b, body in _karaoke(sc["say"], du):
+            ks = _karaoke_words(opts["words"], st, du) if opts.get("words") else None
+            for a, b, body in (ks or _karaoke(sc["say"], du)):
                 ev(st + a, st + b + 0.15, "Cap", "{\\an2\\fad(120,120)}" + body)
-    # brand: naam chip (logo ke bagal, x >= 230 @1080), website neeche beech mein
-    name = opts.get("chip_text") or brand.get("name_en", "Kundli Rahasya")
-    ev(0, total, "Chip", "{\\an4\\pos(%d,%d)\\fad(500,0)}%s" % (int(232 * s), int(120 * s), name))
-    ev(0, total, "Site", "{\\an2\\pos(%d,%d)}%s" % (cx, h - int(30 * s), brand.get("site", "")))
+    # logo/naam/site/bottom bar ab vs_overlay ke ek PNG mein hain (yahan nahi)
     # end card: ek ke baad ek
     ec = opts.get("end_items") or []
     if ec:
@@ -115,6 +232,16 @@ def cmd_build(a):
     w, h = ASPECTS[a.aspect]
     base = Path(a.scenes).resolve().parent
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
+    errs, warns = preflight(scenes, base, w, h, a.voice, strict=not a.no_strict)
+    for m in warns:
+        print("  ! " + m)
+    if errs:
+        sys.exit("Preflight FAIL (render shuru nahi hua):\n" + "\n".join("  x " + m for m in errs))
+    print(f"Preflight OK: {len(scenes)} scenes, {len(warns)} warning")
+    words = None
+    if a.words:
+        wj = json.loads(Path(a.words).read_text(encoding="utf-8"))
+        words = wj["words"] if isinstance(wj, dict) else wj
     tmp = Path(tempfile.mkdtemp(prefix="vsb_"))
     x = a.xfade
     try:
@@ -164,31 +291,28 @@ def cmd_build(a):
         end_items = []
         if a.platform == "youtube":
             end_items = ["सब्सक्राइब करें", "इंस्टाग्राम पर फ़ॉलो करें", "बेल आइकन दबाएँ"]
-        elif a.platform == "instagram":
-            end_items = ["फ़ॉलो करें"]
+        # instagram/none: end card nahi (beech ka frame hamesha khaali)
         (tmp / "t.ass").write_text(build_ass(scenes, starts, durs, total, w, h, brand,
-                                             {"end_items": end_items, "no_captions": a.no_captions}), encoding="utf-8")
+                                             {"end_items": end_items, "no_captions": a.no_captions, "words": words}), encoding="utf-8")
         logo = Path(a.logo) if a.logo else (HERE / brand["logo"] if brand.get("logo") else None)
-        cmd = ["ffmpeg", "-y", "-i", joined]
-        idx, vi, mi, li = 1, None, None, None
+        ov = vs_overlay.make_overlay(brand, w, h, tmp / "overlay.png", logo)
+        cmd = ["ffmpeg", "-y", "-i", joined, "-loop", "1", "-i", ov]
+        idx, vi, mi = 2, None, None
         if a.voice:
             cmd += ["-i", a.voice]; vi = idx; idx += 1
         if a.music:
             cmd += ["-stream_loop", "-1", "-i", a.music]; mi = idx; idx += 1
-        if logo and logo.exists():
-            cmd += ["-loop", "1", "-i", logo]; li = idx; idx += 1
-        s = min(w, h) / 1080.0
-        fc, cur = [], "0:v"
-        fc.append(f"[{cur}]drawbox=x=0:y=ih-{int(110*s)}:w=iw:h={int(110*s)}:color=black@0.55:t=fill[bar]"); cur = "bar"
-        if li:
-            fc.append(f"[{li}:v]crop=220:220:0:0,scale={int(220*s)}:-1,format=rgba[lg]")
-            fc.append(f"[{cur}][lg]overlay=0:0:shortest=1[lo]"); cur = "lo"
-        fc.append(f"[{cur}]ass=t.ass[v]")
+        # ek hi full-frame overlay (0:0): logo+naam+site, YT, bottom bar. Beech khaali.
+        fc = ["[0:v][1:v]overlay=0:0:shortest=1[lo]", "[lo]ass=t.ass[v]"]
         amap = None
+        VOICE = "highpass=f=80,loudnorm=I=-12:TP=-1.0:LRA=7,apad"  # apad: loudnorm kabhi tail kaat deta hai; -t se video ke barabar katega
         if vi and mi:
-            fc.append(f"[{vi}:a]loudnorm=I=-12:TP=-1.0:LRA=7[va];[{mi}:a]volume=0.15[ma];[va][ma]amix=inputs=2:duration=first:normalize=0[a]"); amap = "[a]"
+            # music voice ke saath ghatta hai (sidechain ducking), voice ke baad wapas aata hai
+            fc.append(f"[{vi}:a]{VOICE},asplit=2[v1][v2];[{mi}:a]volume=0.35[m];"
+                      "[m][v2]sidechaincompress=threshold=0.04:ratio=8:attack=20:release=500[md];"
+                      "[v1][md]amix=inputs=2:duration=first:normalize=0[a]"); amap = "[a]"
         elif vi:
-            fc.append(f"[{vi}:a]loudnorm=I=-12:TP=-1.0:LRA=7[a]"); amap = "[a]"
+            fc.append(f"[{vi}:a]{VOICE}[a]"); amap = "[a]"
         elif mi:
             fc.append(f"[{mi}:a]volume=0.3[a]"); amap = "[a]"
         cmd += ["-filter_complex", ";".join(fc), "-map", "[v]"]
@@ -201,19 +325,7 @@ def cmd_build(a):
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"Ban gaya: {out}  ({total:.1f} sec, {len(scenes)} scenes)")
     if not a.no_check:
-        frame_check(out, w, h)
-
-
-def frame_check(video, w, h):
-    """6-7 frames + top-left crop nikaalta hai (logo/naam/bottom bar/text kata to nahi)."""
-    d = Path(video).with_suffix("").as_posix() + "_check"
-    Path(d).mkdir(parents=True, exist_ok=True)
-    tot = _dur(video)
-    pts = [0.5, tot * 0.2, tot * 0.4, tot * 0.6, tot * 0.8, max(tot - 2.5, 0.5), max(tot - 0.4, 0.5)]
-    for i, t in enumerate(pts, 1):
-        _run(["ffmpeg", "-y", "-ss", f"{t:.2f}", "-i", video, "-frames:v", "1", "-vf", f"scale={w//2}:-1", f"{d}/f{i}.png"])
-    _run(["ffmpeg", "-y", "-ss", "1.0", "-i", video, "-frames:v", "1", "-vf", f"crop={w//2}:{int(260*min(w,h)/1080)}:0:0", f"{d}/topleft.png"])
-    print(f"Frame check: {d}/ (f1..f7.png + topleft.png)")
+        print("QA contact sheet: " + str(qa_sheet(out, w, h)))
 
 
 def add_parser(sp, ASPECTS_, defaults=None):
@@ -223,10 +335,12 @@ def add_parser(sp, ASPECTS_, defaults=None):
     s.add_argument("--voice"); s.add_argument("--music")
     s.add_argument("--logo", help="logo overlay png (default: brand ka)")
     s.add_argument("--aspect", default="9:16", choices=list(ASPECTS))
-    s.add_argument("--platform", default="youtube", choices=["youtube", "instagram", "none"], help="end card ke shabd")
+    s.add_argument("--platform", default="none", choices=["youtube", "instagram", "none"], help="end card: default none (Instagram Reels mein beech mein end card kabhi nahi). youtube = subscribe/bell card")
     s.add_argument("--xfade", type=float, default=0.4)
     s.add_argument("--transition", default="fade")
     s.add_argument("--delogo", help="AI watermark hatao: x=568:y=1126:w=64:h=64")
-    s.add_argument("--no-captions", action="store_true"); s.add_argument("--no-check", action="store_true")
+    s.add_argument("--no-captions", action="store_true"); s.add_argument("--no-check", "--no-qa", dest="no_check", action="store_true", help="QA contact sheet mat banao")
+    s.add_argument("--words", help="words.json (tools/whisper_srt.py): asli word timing se captions")
+    s.add_argument("--no-strict", action="store_true", help="text-less scene sirf warning (default: error)")
     s.add_argument("--out", default="output/build.mp4")
     s.set_defaults(f=cmd_build)

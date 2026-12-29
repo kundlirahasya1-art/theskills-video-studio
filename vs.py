@@ -95,7 +95,41 @@ def script_to_srt(text, total, max_words=6):
     return "\n".join(out)
 
 
-def resolve_captions(arg, total):
+def script_to_srt_karaoke(text, total, brand, max_words=6):
+    """Jaise reels mein dikhta hai: poora phrase screen par, bola jaane wala word highlight
+    color mein chamak jaata hai, baaki white rehta hai (word-by-word, phrase ke andar hi).
+    .srt ke andar hi ASS override tags (libass inline color codes) daal kar banaya — koi
+    naya dependency nahi. `subtitles=` filter (ASS/SSA based) ye tags khud render kar deta hai."""
+    fg = ass_color(brand.get("fg", "#FFFFFF"))
+    hl = ass_color(brand.get("highlight", brand.get("fg", "#FFD54A")))
+    parts = [p.strip() for p in re.split(r"(?<=[.!?।])\s+|\n+", text) if p.strip()]
+    phrases = []
+    for p in parts:
+        words = p.split()
+        for i in range(0, len(words), max_words):
+            phrases.append(words[i:i + max_words])
+    if not phrases:
+        sys.exit("Script khali hai.")
+    weights = [max(sum(len(w) for w in ph), 4) for ph in phrases]
+    scale = total / sum(weights)
+    t, idx, out = 0.0, 1, []
+    for ph, wgt in zip(phrases, weights):
+        d = wgt * scale
+        per_word = d / len(ph)
+        wt = t
+        for wi in range(len(ph)):
+            line = " ".join(
+                f"{{\\c{hl}&}}{w}{{\\c{fg}&}}" if j == wi else w
+                for j, w in enumerate(ph)
+            )
+            out.append(f"{idx}\n{ts(wt)} --> {ts(wt + per_word)}\n{line}\n")
+            wt += per_word
+            idx += 1
+        t += d
+    return "\n".join(out)
+
+
+def resolve_captions(arg, total, brand=None, karaoke=False):
     """arg is .srt (used as is) or .txt script (timed over `total` seconds). Returns srt text or None."""
     if not arg:
         return None
@@ -103,7 +137,11 @@ def resolve_captions(arg, total):
     if not p.exists():
         sys.exit(f"Captions file nahi mila: {arg}")
     txt = p.read_text(encoding="utf-8")
-    return txt if p.suffix.lower() == ".srt" else script_to_srt(txt, total)
+    if p.suffix.lower() == ".srt":
+        return txt
+    if karaoke:
+        return script_to_srt_karaoke(txt, total, brand or {})
+    return script_to_srt(txt, total)
 
 
 # ---------- text-based editing (28 Dec 2026) ----------
@@ -390,7 +428,12 @@ def cmd_captions(a):
     total = a.seconds or (duration(a.audio) if a.audio else None)
     if not total:
         sys.exit("--seconds ya --audio do.")
-    Path(a.out).write_text(script_to_srt(Path(a.script).read_text(encoding="utf-8"), total, a.words), encoding="utf-8")
+    txt = Path(a.script).read_text(encoding="utf-8")
+    if a.karaoke:
+        srt = script_to_srt_karaoke(txt, total, load_brand(a.brand))
+    else:
+        srt = script_to_srt(txt, total, a.words)
+    Path(a.out).write_text(srt, encoding="utf-8")
     print(f"SRT bana: {a.out}")
 
 
@@ -442,7 +485,7 @@ def cmd_slideshow(a):
         listf.write_text("\n".join(lines))
         joined = tmp / "joined.mp4"
         run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(listf), "-c", "copy", str(joined)])
-        finish(joined, a.out, total, w, h, brand, a.voice, a.music, resolve_captions(a.captions, total), fx=fx_from(a, brand))
+        finish(joined, a.out, total, w, h, brand, a.voice, a.music, resolve_captions(a.captions, total, brand, getattr(a, 'karaoke', False)), fx=fx_from(a, brand))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -489,7 +532,7 @@ def cmd_reel(a):
             looped = tmp / "looped.mp4"
             run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(joined), "-t", f"{total:.3f}", "-c", "copy", str(looped)])
             joined = looped
-        finish(joined, a.out, total, w, h, brand, a.voice, a.music, resolve_captions(a.captions, total), fx=fx_from(a, brand))
+        finish(joined, a.out, total, w, h, brand, a.voice, a.music, resolve_captions(a.captions, total, brand, getattr(a, 'karaoke', False)), fx=fx_from(a, brand))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -549,6 +592,8 @@ def main():
         s.add_argument("--voice", help="voice-over audio (mp3/wav/m4a)")
         s.add_argument("--music", help="background music (low volume)")
         s.add_argument("--captions", help=".txt script (auto-timed) ya .srt")
+        s.add_argument("--karaoke", action="store_true",
+                       help="reel-wala style: phrase dikhta hai, bola jaane wala word brand ke highlight rang mein chamakta hai (ek baar mein --captions ek .txt script hona chahiye, .srt nahi)")
         s.add_argument("--brand", help="brands/<naam>.json (kundlirahasya, easymeds, theskills)")
         s.add_argument("--aspect", default="9:16", choices=ASPECTS)
         s.add_argument("--out", default="output/video.mp4")
@@ -581,6 +626,8 @@ def main():
     s.set_defaults(f=cmd_shorts)
     s = sp.add_parser("captions"); s.add_argument("--script", required=True); s.add_argument("--seconds", type=float)
     s.add_argument("--audio"); s.add_argument("--words", type=int, default=6); s.add_argument("--out", default="output/captions.srt")
+    s.add_argument("--karaoke", action="store_true", help="reel-wala word-highlight style (--brand ka 'highlight' rang use hota hai)")
+    s.add_argument("--brand", help="brands/<naam>.json — --karaoke ke liye highlight rang yahan se aata hai")
     s.set_defaults(f=cmd_captions)
     s = sp.add_parser("edit", help="SRT se line delete karo -> wahi hissa video se bhi kat jayega (text-based editing)")
     s.add_argument("--video", required=True); s.add_argument("--srt", required=True,

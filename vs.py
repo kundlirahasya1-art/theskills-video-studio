@@ -75,6 +75,12 @@ def ts(sec):
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
 
+def ass_ts(sec):
+    cs = int(round(sec * 100))
+    h, cs = divmod(cs, 360000); m, cs = divmod(cs, 6000); s, cs = divmod(cs, 100)
+    return f"{h}:{m:02}:{s:02}.{cs:02}"
+
+
 def script_to_srt(text, total, max_words=6):
     """Split script into short phrases, time them in proportion to their length."""
     parts = [p.strip() for p in re.split(r"(?<=[.!?।])\s+|\n+", text) if p.strip()]
@@ -95,13 +101,32 @@ def script_to_srt(text, total, max_words=6):
     return "\n".join(out)
 
 
-def script_to_srt_karaoke(text, total, brand, max_words=6):
+def karaoke_ass(text, total, brand, w, h, max_words=6):
     """Jaise reels mein dikhta hai: poora phrase screen par, bola jaane wala word highlight
-    color mein chamak jaata hai, baaki white rehta hai (word-by-word, phrase ke andar hi).
-    .srt ke andar hi ASS override tags (libass inline color codes) daal kar banaya — koi
-    naya dependency nahi. `subtitles=` filter (ASS/SSA based) ye tags khud render kar deta hai."""
+    color mein chamak jaata hai, baaki fg rang mein. 29 Dec 2026 fix: plain .srt mein libass
+    ke override tags ({\\c&H..&}) ignore ho jaate hain (SRT mein sirf <b>/<i>/<u> chalte hain) —
+    isliye ab seedha ek poora .ass file banate hain (koi naya dependency nahi, bas text format),
+    jahan ye color tags asli mein kaam karte hain. `ass=` filter isko render karta hai."""
+    k = 288 / h
+    px = brand.get("caption_size", 62) * (min(w, h) / 1080) * k
     fg = ass_color(brand.get("fg", "#FFFFFF"))
     hl = ass_color(brand.get("highlight", brand.get("fg", "#FFD54A")))
+    outline = ass_color(brand.get("outline", "#000000"))
+    margin_v = int(h * 0.14 * k)
+    margin_lr = int(w * 0.06 * k)
+    header = (
+        "[Script Info]\nScriptType: v4.00+\nPlayResX: {resx}\nPlayResY: 288\nWrapStyle: 0\n"
+        "ScaledBorderAndShadow: yes\n\n"
+        "[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+        "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+        "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        "Style: Default,{font},{size:.1f},{fg},{fg},{outline},&H00000000,-1,0,0,0,100,100,0,0,1,1.4,0.6,2,"
+        "{ml},{mr},{mv},1\n\n"
+        "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+    ).format(resx=int(w * k), font=brand.get("font", "Arial"), size=px, fg=fg, outline=outline,
+              ml=margin_lr, mr=margin_lr, mv=margin_v)
+    esc = lambda s: s.replace("\\", "/").replace("{", "(").replace("}", ")")
     parts = [p.strip() for p in re.split(r"(?<=[.!?।])\s+|\n+", text) if p.strip()]
     phrases = []
     for p in parts:
@@ -112,25 +137,24 @@ def script_to_srt_karaoke(text, total, brand, max_words=6):
         sys.exit("Script khali hai.")
     weights = [max(sum(len(w) for w in ph), 4) for ph in phrases]
     scale = total / sum(weights)
-    t, idx, out = 0.0, 1, []
+    t, events = 0.0, []
     for ph, wgt in zip(phrases, weights):
         d = wgt * scale
         per_word = d / len(ph)
         wt = t
         for wi in range(len(ph)):
             line = " ".join(
-                f"{{\\c{hl}&}}{w}{{\\c{fg}&}}" if j == wi else w
+                f"{{\\c{hl}&}}{esc(w)}{{\\c{fg}&}}" if j == wi else esc(w)
                 for j, w in enumerate(ph)
             )
-            out.append(f"{idx}\n{ts(wt)} --> {ts(wt + per_word)}\n{line}\n")
+            events.append(f"Dialogue: 0,{ass_ts(wt)},{ass_ts(wt + per_word)},Default,,0,0,0,,{line}")
             wt += per_word
-            idx += 1
         t += d
-    return "\n".join(out)
+    return header + "\n".join(events) + "\n"
 
 
-def resolve_captions(arg, total, brand=None, karaoke=False):
-    """arg is .srt (used as is) or .txt script (timed over `total` seconds). Returns srt text or None."""
+def resolve_captions(arg, total, brand=None, karaoke=False, w=1080, h=1920):
+    """arg is .srt (used as is) or .txt script (timed over `total` seconds). Returns srt/ass text or None."""
     if not arg:
         return None
     p = Path(arg)
@@ -140,7 +164,7 @@ def resolve_captions(arg, total, brand=None, karaoke=False):
     if p.suffix.lower() == ".srt":
         return txt
     if karaoke:
-        return script_to_srt_karaoke(txt, total, brand or {})
+        return karaoke_ass(txt, total, brand or {}, w, h)
     return script_to_srt(txt, total)
 
 
@@ -328,6 +352,33 @@ GRADES = {
 }
 LOGO_POS = {"br": "W-w-40:H-h-40", "bl": "40:H-h-40", "tr": "W-w-40:40", "tl": "40:40"}
 
+# 29 Dec 2026 (Mohit, GitHub trending reel ke "Ghost Editor" jaisa idea): ek word bolo, pura
+# look mil jaaye — alag-alag flags yaad rakhne ki jagah. Sirf un options ko chhuta hai jo already
+# yahan maujood hain (grade/fade/normalize/karaoke) — koi naya effect/dependency nahi.
+PRESETS = {
+    "clean":     {"grade": "natural", "fade": True, "normalize": True, "karaoke": False},
+    "pop":       {"grade": "punch", "fade": True, "normalize": True, "karaoke": True},
+    "cinematic": {"grade": "cinema", "fade": True, "normalize": True, "karaoke": False},
+    "kinetic":   {"grade": "bright", "fade": True, "normalize": True, "karaoke": True},
+}
+
+
+def apply_preset(a):
+    """--preset se sensible defaults bhar do; jo flag user ne khud already diya hai wo nahi badalta
+    (sirf --grade ke liye — fade/normalize/karaoke sirf 'on' karne wale flags hain, unmein conflict nahi)."""
+    name = getattr(a, "preset", None)
+    if not name:
+        return
+    if name not in PRESETS:
+        sys.exit(f"Preset options: {', '.join(PRESETS)}")
+    p = PRESETS[name]
+    if not getattr(a, "grade", None):
+        a.grade = p["grade"]
+    a.fade = getattr(a, "fade", False) or p["fade"]
+    a.normalize = getattr(a, "normalize", False) or p["normalize"]
+    if hasattr(a, "karaoke"):
+        a.karaoke = a.karaoke or p["karaoke"]
+
 
 def fx_from(a, brand=None):
     """Collect the 'professional' options from CLI args."""
@@ -375,8 +426,12 @@ def finish(video, out, total, w, h, brand, voice=None, music=None, srt=None, big
             fc.append(f"[{cur}][lg]overlay={LOGO_POS.get(fx.get('logo_pos', 'br'), LOGO_POS['br'])}[v2]"); cur = "v2"
         subs = []
         if srt:
-            (tmp / "subs.srt").write_text(srt, encoding="utf-8")
-            subs.append(f"subtitles=subs.srt:force_style='{style(brand, w, h, big_captions)}'")
+            if srt.lstrip().startswith("[Script Info]"):  # karaoke .ass: style apni hi file mein hai
+                (tmp / "subs.ass").write_text(srt, encoding="utf-8")
+                subs.append("ass=subs.ass")
+            else:
+                (tmp / "subs.srt").write_text(srt, encoding="utf-8")
+                subs.append(f"subtitles=subs.srt:force_style='{style(brand, w, h, big_captions)}'")
         if fx.get("hook"):
             end = min(2.8, max(total / 2, 0.8))
             (tmp / "hook.srt").write_text(f"1\n{ts(0.2)} --> {ts(end)}\n{fx['hook']}\n", encoding="utf-8")
@@ -430,11 +485,16 @@ def cmd_captions(a):
         sys.exit("--seconds ya --audio do.")
     txt = Path(a.script).read_text(encoding="utf-8")
     if a.karaoke:
-        srt = script_to_srt_karaoke(txt, total, load_brand(a.brand))
+        w, h = ASPECTS[a.aspect]
+        out = karaoke_ass(txt, total, load_brand(a.brand), w, h)
+        default_out = "output/captions.ass"
     else:
-        srt = script_to_srt(txt, total, a.words)
-    Path(a.out).write_text(srt, encoding="utf-8")
-    print(f"SRT bana: {a.out}")
+        out = script_to_srt(txt, total, a.words)
+        default_out = "output/captions.srt"
+    out_path = a.out if a.out != "output/captions.srt" else default_out
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(out_path).write_text(out, encoding="utf-8")
+    print(f"Bana: {out_path}")
 
 
 def cmd_slideshow(a):
@@ -445,6 +505,7 @@ def cmd_slideshow(a):
     # animated film-grain + saans leta hua vignette — CapCut-style sticker/filter nahi, bas asli
     # footage jaisa texture. `--plain` se purana (seedha center, bina grain) wapas mil jaata hai.
     need("ffmpeg"); ensure_out(a)
+    apply_preset(a)
     w, h = ASPECTS[a.aspect]; brand = load_brand(a.brand)
     imgs = a.images
     total = duration(a.voice) if a.voice else a.sec * len(imgs)
@@ -485,13 +546,14 @@ def cmd_slideshow(a):
         listf.write_text("\n".join(lines))
         joined = tmp / "joined.mp4"
         run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(listf), "-c", "copy", str(joined)])
-        finish(joined, a.out, total, w, h, brand, a.voice, a.music, resolve_captions(a.captions, total, brand, getattr(a, 'karaoke', False)), fx=fx_from(a, brand))
+        finish(joined, a.out, total, w, h, brand, a.voice, a.music, resolve_captions(a.captions, total, brand, getattr(a, 'karaoke', False), w, h), fx=fx_from(a, brand))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
 def cmd_reel(a):
     need("ffmpeg"); ensure_out(a)
+    apply_preset(a)
     w, h = ASPECTS[a.aspect]; brand = load_brand(a.brand)
     tmp = Path(tempfile.mkdtemp(prefix="vs_clips_"))
     try:
@@ -532,13 +594,14 @@ def cmd_reel(a):
             looped = tmp / "looped.mp4"
             run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(joined), "-t", f"{total:.3f}", "-c", "copy", str(looped)])
             joined = looped
-        finish(joined, a.out, total, w, h, brand, a.voice, a.music, resolve_captions(a.captions, total, brand, getattr(a, 'karaoke', False)), fx=fx_from(a, brand))
+        finish(joined, a.out, total, w, h, brand, a.voice, a.music, resolve_captions(a.captions, total, brand, getattr(a, 'karaoke', False), w, h), fx=fx_from(a, brand))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
 def cmd_textcards(a):
     need("ffmpeg"); ensure_out(a)
+    apply_preset(a)
     w, h = ASPECTS[a.aspect]; brand = load_brand(a.brand)
     text = Path(a.script).read_text(encoding="utf-8")
     lines = [l.strip() for l in text.splitlines() if l.strip()]
@@ -605,6 +668,8 @@ def main():
         s.add_argument("--cta", help="aakhir ke 3 sec ka text; 'site' likho to brand ki website")
         s.add_argument("--fade", action="store_true", help="shuru/ant me fade in-out")
         s.add_argument("--normalize", action="store_true", help="awaaz ki loudness barabar (-16 LUFS)")
+        s.add_argument("--preset", choices=list(PRESETS),
+                       help="ek word mein pura look: clean/pop/cinematic/kinetic (grade+fade+normalize+karaoke bundle, jo khud --grade de wo usi ka rahega)")
 
     s = sp.add_parser("slideshow"); s.add_argument("--images", nargs="+", required=True)
     s.add_argument("--sec", type=float, default=4, help="har image kitne sec (voice ho to auto)")
@@ -626,8 +691,9 @@ def main():
     s.set_defaults(f=cmd_shorts)
     s = sp.add_parser("captions"); s.add_argument("--script", required=True); s.add_argument("--seconds", type=float)
     s.add_argument("--audio"); s.add_argument("--words", type=int, default=6); s.add_argument("--out", default="output/captions.srt")
-    s.add_argument("--karaoke", action="store_true", help="reel-wala word-highlight style (--brand ka 'highlight' rang use hota hai)")
+    s.add_argument("--karaoke", action="store_true", help="reel-wala word-highlight style (.ass banta hai, --brand ka 'highlight' rang use hota hai)")
     s.add_argument("--brand", help="brands/<naam>.json — --karaoke ke liye highlight rang yahan se aata hai")
+    s.add_argument("--aspect", default="9:16", choices=ASPECTS, help="--karaoke ke font/margin size isi se calculate hote hain")
     s.set_defaults(f=cmd_captions)
     s = sp.add_parser("edit", help="SRT se line delete karo -> wahi hissa video se bhi kat jayega (text-based editing)")
     s.add_argument("--video", required=True); s.add_argument("--srt", required=True,

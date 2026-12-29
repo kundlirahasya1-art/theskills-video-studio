@@ -1,7 +1,7 @@
 import sys; sys.path.insert(0,'/tmp/s')
 import story3 as S3
 from story3 import *
-P_=0.8; DRIFT=0.25; DEL=0.5
+P_=0.8; DRIFT=0.5; DEL=0.5
 EV=[0.15,3.4,9.45,12.05,15.65,20.65,22.9,28.55,31.2]
 PS=[e-0.55 for e in EV[1:]]  # orig pause points
 def g(Tn):
@@ -10,14 +10,14 @@ def g(Tn):
         q=p+shift
         if Tn<q: return Tn-shift
         if Tn<q+P_: return p+(Tn-q)*(DRIFT/P_)
-        shift+=P_
+        shift+=P_-DRIFT
     return Tn-shift
 def f(t):  # orig -> new
     shift=0
     for p in PS:
         if t<p: return t+shift
         if t<p+DRIFT: return p+shift+(t-p)*(P_/DRIFT)
-        shift+=P_
+        shift+=P_-DRIFT
     return t+shift
 TOTAL_NEW=f(35.0)+0.3
 if __name__=="__main__":

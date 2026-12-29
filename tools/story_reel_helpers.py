@@ -92,19 +92,19 @@ def transition(k, A, Bf, p):
         a = crop_zoom(cv2.resize(A, (int(W * 1.3), int(H * 1.3))), 1.0 + 0.0, 0, 0) if False else A
         z = 1 + 0.35 * p; a = crop_zoom(cv2.resize(A, (int(W * 1.0), int(H * 1.0))), z, 0, 0) if False else cv2.resize(A[int(H*(1-1/z)/2):int(H*(1+1/z)/2), int(W*(1-1/z)/2):int(W*(1+1/z)/2)], (W, H))
         out = cv2.addWeighted(a, 1 - p, Bf, p, 0); fl = math.sin(p * math.pi)
-        return cv2.add(out, np.full_like(out, int(150 * fl)))
+        return cv2.add(out, np.full_like(out, int(45 * fl)))
     if k == 2:  # horizontal push with motion blur
         dx = int(W * p); a = shift(A, -dx, 0); b = shift(Bf, W - dx, 0)
         out = np.zeros_like(A); out[:, :W - dx] = a[:, :W - dx] if dx < W else 0; out[:, W - dx:] = b[:, W - dx:]
-        ks = max(1, int(70 * math.sin(p * math.pi))) | 1
+        ks = max(1, int(24 * math.sin(p * math.pi))) | 1
         return cv2.blur(out, (ks, 1))
     if k == 3:  # vertical whip up
         dy = int(H * p); out = np.zeros_like(A)
         out[:H - dy] = A[dy:]; out[H - dy:] = Bf[:dy]
-        ks = max(1, int(90 * math.sin(p * math.pi))) | 1
+        ks = max(1, int(28 * math.sin(p * math.pi))) | 1
         return cv2.blur(out, (1, ks))
     if k == 4:  # RGB-split glitch dissolve
-        out = cv2.addWeighted(A, 1 - p, Bf, p, 0); amp = int(40 * math.sin(p * math.pi))
+        out = cv2.addWeighted(A, 1 - p, Bf, p, 0); amp = int(14 * math.sin(p * math.pi))
         b, g, r_ = cv2.split(out)
         b = shift(b, amp, 0); r_ = shift(r_, -amp, 0)
         out = cv2.merge([b, g, r_])

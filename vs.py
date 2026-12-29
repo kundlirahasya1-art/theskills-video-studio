@@ -8,6 +8,7 @@ Subcommands:
   shorts     cut one long video into many short vertical clips
   build      scenes.json se poora branded video (animated captions, transitions, logo, end card)
   web        'Mera Video Banao' web page (drag-drop, localhost)
+  image      AI se nayi photo (Cloudflare FLUX, roz free quota; ~/.verma-studio.env mein ID/token)
   captions   turn a plain-text script into an .srt (timed to a given duration or audio)
 
 Run `python3 vs.py <subcommand> -h` for options. Needs: ffmpeg, ffprobe, python3.
@@ -701,8 +702,10 @@ def main():
     s.add_argument("--pad", type=float, default=0.12, help="har kept segment ke start/end mein itna extra second")
     s.add_argument("--out", required=True)
     s.set_defaults(f=cmd_edit)
-    import vs_build, vs_web; vs_build.add_parser(sp, ASPECTS); vs_web.add_parser(sp)
-    a = p.parse_args(); need("ffprobe"); a.f(a)
+    import vs_build, vs_web, vs_image; vs_build.add_parser(sp, ASPECTS); vs_web.add_parser(sp); vs_image.add_parser(sp, ASPECTS)
+    a = p.parse_args()
+    if a.f is not vs_image.cmd_image: need("ffprobe")
+    a.f(a)
 
 
 if __name__ == "__main__":

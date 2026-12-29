@@ -12,6 +12,10 @@ Naya `--grade natural` bhi hai — halka white-balance/contrast, bina kisi styli
 se alag). Photo se talking-head (lip-sync + head motion) banane ka plan `docs/photo-animation-plan.md` mein hai —
 ye isi tool se alag, separate setup hoga.
 
+**29 Dec 2026: AI photo maker (`image`)** — ab editor khud nayi photos bhi banata hai (Cloudflare FLUX, roz ~45 photos
+free, andaza). Ek baar Cloudflare ID/token `~/.verma-studio.env` mein daalo (guide: `docs/ai-images.md`), phir:
+`python3 vs.py image --prompts input/part1_prompts.txt --style comic --characters "Viraj: ..." --name p1`
+
 ## Ye kya karta hai (aur kya nahi)
 **Karta hai (free, kitni bhi lambi video):**
 - Photos + voice-over -> slow-zoom wali video (`slideshow`)
@@ -20,7 +24,7 @@ ye isi tool se alag, separate setup hoga.
 - 1-3 ghante ki lambi video se kai chhote vertical shorts kaatna (`shorts`)
 - Script se auto-timed captions (`captions`), music + voice mix, brand ke rang/font
 
-**Nahi karta:** nayi "hyper-realistic" AI footage khud nahi banata. Wo Google Flow / Veo jaise AI tools ya
+**Nahi karta:** chalti hui "hyper-realistic" AI video footage khud nahi banata (photos ab `image` se ban jaati hain). Wo Google Flow / Veo jaise AI tools ya
 asli shoot / free stock clips (Pexels, Pixabay) se aati hai. Ye repo unhe jodta, kaat-ta, caption lagata hai, isse
 credit bachte hain (AI se sirf kuch kaam ki clips lo, baaki sab yahan).
 

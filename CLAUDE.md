@@ -1,6 +1,21 @@
 # Claude ke liye niyam (is repo me)
 
+- Mohit isko **"Verma Studio Editor"** bolte hain (29 Dec 2026 se) — folder/repo ka naam `theskills-video-studio` hi hai
+  (git clone links isi se bante hain, isko mat badalna), bas banner/README mein display-naam "Verma Studio Editor" hai.
 - Ye FFmpeg + Python (sirf standard library) ka video toolkit hai. Naya package install mat karo, network band ho sakta hai.
+- `slideshow` ka Ken-Burns zoom ab subject-aware + grain/vignette hai by default (29 Dec 2026, Mohit ne voice call mein
+  maanga) — `_bbox_centroid` (pehle se maujood, pure ffmpeg, koi pip install nahi) se zoom centre decide hota hai,
+  `--plain` se purana seedha-center wala wapas milta hai. CapCut jaise sticker/filter effects Mohit ko pasand nahi
+  ("chutiya" bola unhone) — koi bhi naya "effect" add karne se pehle ye yaad rakhna.
+- **`--grade natural` (29 Dec 2026):** "color/lighting natural karo" wala ask isi se poora hota hai — halka
+  white-balance + bahut dheemi S-curve, koi tint/push nahi. Warm/cinema/bright/punch alag stylized looks hain,
+  inhe mat ghulao "natural" ke saath.
+- **Blender aur CapCut dono reject kiye Mohit ne (29 Dec 2026)** — Blender "ghanton ka kaam" hai (dedicated 3D artist
+  wala), CapCut mein "kuch khaas nahi" laga unhe. Dono route abhi ke liye band: agar future mein koi aur session
+  inko suggest kare, pehle Mohit se dobara confirm karo, zyada zor mat daalo.
+- **Photo → talking-head (lip-sync + head motion) plan likha hai:** `docs/photo-animation-plan.md` — ye `vs.py` ka
+  kaam nahi hai (generative hai, edit nahi), alag chhota side-tool (SadTalker, M1 Mac par) banaya jaayega. Hand
+  movement abhi scope se bahar hai (bahut heavy). Mac bridge se connect hote hi yahi set up/test karna hai.
 - Sab kaam `vs.py` ke subcommands se: slideshow, reel, textcards, shorts, captions. Pehle `python3 vs.py -h`.
 - Mohit ki input files `input/` me, output `output/` me. `input/` aur `output/` git me nahi jaate (.gitignore).
 - Brand ka naam: kundlirahasya, easymeds, theskills (brands/*.json). Rang/font wahin se.

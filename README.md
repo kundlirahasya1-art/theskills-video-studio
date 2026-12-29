@@ -1,7 +1,16 @@
-# theskills-video-studio
+# Verma Studio Editor
+*(repo/folder ka naam `theskills-video-studio` hi rahega — clone/git links mat badalna, bas Mohit isko "Verma Studio Editor" bolenge taaki yaad rahe)*
 
 Free video maker for **KundliRahasya, EasyMeds, TheSkills**. Sirf FFmpeg + Python (koi pip install nahi, koi credit nahi).
 Mohit ke Mac par / Claude ke saath chalta hai.
+
+**29 Dec 2026 upgrade (Mohit, voice):** `slideshow` ka Ken-Burns zoom ab by default subject-aware hai (jahan photo mein
+"subject" detect hota hai usi taraf thoda zoom khinchta hai — purana seedha-center zoom nahi), ease-in/out se smooth
+move karta hai, aur halka film-grain + saans leta vignette daalta hai taaki khadi photo "video jaisi" lage, CapCut
+jaise sticker-effects nahi (Mohit ko wo pasand nahi). Purana wala chahiye to `--plain` flag lagao.
+Naya `--grade natural` bhi hai — halka white-balance/contrast, bina kisi stylized tint ke (warm/cinema/bright/punch
+se alag). Photo se talking-head (lip-sync + head motion) banane ka plan `docs/photo-animation-plan.md` mein hai —
+ye isi tool se alag, separate setup hoga.
 
 ## Ye kya karta hai (aur kya nahi)
 **Karta hai (free, kitni bhi lambi video):**

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""theskills-video-studio: free video maker (FFmpeg + Python standard library only).
+"""Verma Studio Editor (repo: theskills-video-studio): free video maker (FFmpeg + Python standard library only).
 
 Subcommands:
   slideshow  images (+ voice/music/captions) -> video with slow zoom (Ken Burns)
@@ -272,6 +272,12 @@ def smart_crop_offset(path, w, h, start=0.0, dur=None):
 # sirf brightness/contrast slider nahi, balki shadows/midtones/highlights alag-alag curve se control hote
 # hain (jaisa DaVinci/Premiere ke LUT-jaisa look karte hain). Point format: "x/y x/y ..." (0..1 range).
 GRADES = {
+    # 29 Dec 2026 (Mohit, voice): "rang/lighting natural karo" — ye koi stylized look nahi hai, bas halka sa
+    # white-balance correction (phone camera ka thoda blue-ish cast hata ke) + bahut dheemi S-curve (jaisa
+    # asli aankh/camera dekhti hai — kaali thoda utha do, safed thodi rok do, warna flat/flash-jaisa lagta hai).
+    # Koi bhi strong tint/saturation push nahi — isiliye alag se rakha hai warm/cinema/bright/punch se.
+    "natural": ("eq=contrast=1.03:saturation=1.05,colorbalance=rm=0.015:bm=-0.015:rh=0.01:bh=-0.01,"
+                "curves=master='0/0.015 0.25/0.23 0.5/0.5 0.75/0.78 1/0.985'"),
     "warm":   ("eq=contrast=1.06:saturation=1.18,colorbalance=rs=0.06:gs=0.01:bs=-0.06:rm=0.04:bm=-0.04,"
                "curves=r='0/0.01 0.5/0.53 1/1':g='0/0 0.5/0.5 1/0.98':b='0/0 0.5/0.46 1/0.9'"),
     "cinema": ("eq=contrast=1.14:saturation=0.92:gamma=0.96,colorbalance=rs=-0.03:bs=0.05:rh=0.05:bh=-0.03,vignette=PI/5,"
@@ -389,6 +395,12 @@ def cmd_captions(a):
 
 
 def cmd_slideshow(a):
+    # 29 Dec 2026 upgrade (Mohit, voice): plain center zoom se photo "photo hi" lagti thi.
+    # Ab har photo ke liye: (1) subject-aware zoom centre (_bbox_centroid, wahi jo --auto-reframe
+    # mein reel ke liye use hota hai — koi naya package nahi, wahi purana ffmpeg-only tareeka),
+    # (2) smooth ease-in/out zoom curve (pehle jaisa seedha linear increment nahi), (3) halka
+    # animated film-grain + saans leta hua vignette — CapCut-style sticker/filter nahi, bas asli
+    # footage jaisa texture. `--plain` se purana (seedha center, bina grain) wapas mil jaata hai.
     need("ffmpeg"); ensure_out(a)
     w, h = ASPECTS[a.aspect]; brand = load_brand(a.brand)
     imgs = a.images
@@ -400,9 +412,30 @@ def cmd_slideshow(a):
         listf = tmp / "list.txt"; lines = []
         for i, img in enumerate(imgs):
             o = tmp / f"c{i}.mp4"
-            zin = "min(zoom+0.0007,1.18)" if i % 2 == 0 else "if(eq(on,0),1.18,max(zoom-0.0007,1.0))"
+            zoom_in = (i % 2 == 0)
+            if getattr(a, "plain", False):
+                zin = "min(zoom+0.0007,1.18)" if zoom_in else "if(eq(on,0),1.18,max(zoom-0.0007,1.0))"
+                x_expr, y_expr = "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+                post_fx = ""
+            else:
+                # ease-in/out curve: sin^2 progress (0->1 ya 1->0), seedha linear increment se zyada natural lagta hai
+                prog = f"pow(sin(PI/2*on/{max(frames - 1, 1)}),2)"
+                zin = f"1+0.18*{prog}" if zoom_in else f"1.18-0.18*{prog}"
+                try:
+                    cx, cy = _bbox_centroid(img)
+                except Exception:
+                    cx, cy = None, None
+                # subject thoda off-center ho to zoom usi taraf thoda khincho — par zyada nahi (black edge na aaye)
+                bx = max(-0.15, min(0.15, (cx - 0.5))) if cx is not None else 0.0
+                by = max(-0.15, min(0.15, (cy - 0.5))) if cy is not None else 0.0
+                # bias ko zoom-slack ke hisaab se scale karo (available = iw/2-(iw/zoom/2)) — zoom=1 (poora frame
+                # dikh raha) par slack hi 0 hai, warna bias usko frame se bahar dhakka de deta (edge pe chipak jaata)
+                x_expr = f"(iw/2-(iw/zoom/2))*{1 + bx:.3f}"
+                y_expr = f"(ih/2-(ih/zoom/2))*{1 + by:.3f}"
+                # halka temporal grain + bahut dheere saans leta vignette (sticker nahi, texture hai)
+                post_fx = ",noise=alls=7:allf=t+u,vignette=angle='PI/5+0.025*sin(2*PI*t/4)':eval=frame"
             vf = (f"scale={w*2}:{h*2}:force_original_aspect_ratio=increase,crop={w*2}:{h*2},"
-                  f"zoompan=z='{zin}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={w}x{h}:fps={FPS},format=yuv420p")
+                  f"zoompan=z='{zin}':x='{x_expr}':y='{y_expr}':d={frames}:s={w}x{h}:fps={FPS}{post_fx},format=yuv420p")
             run(["ffmpeg", "-y", "-loop", "1", "-i", img, "-vf", vf, "-frames:v", str(frames),
                  "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(o)])
             lines.append(f"file '{o}'")
@@ -519,7 +552,7 @@ def main():
         s.add_argument("--brand", help="brands/<naam>.json (kundlirahasya, easymeds, theskills)")
         s.add_argument("--aspect", default="9:16", choices=ASPECTS)
         s.add_argument("--out", default="output/video.mp4")
-        s.add_argument("--grade", choices=list(GRADES), help="color look: warm / cinema / bright / punch")
+        s.add_argument("--grade", choices=list(GRADES), help="color look: natural (halka white-balance/contrast, koi tint nahi) / warm / cinema / bright / punch")
         s.add_argument("--logo", help="logo.png (transparent best) watermark")
         s.add_argument("--logo-pos", default="br", choices=list(LOGO_POS), help="br/bl/tr/tl")
         s.add_argument("--logo-size", type=float, default=0.2, help="logo width, frame ka fraction (0.2)")
@@ -529,7 +562,10 @@ def main():
         s.add_argument("--normalize", action="store_true", help="awaaz ki loudness barabar (-16 LUFS)")
 
     s = sp.add_parser("slideshow"); s.add_argument("--images", nargs="+", required=True)
-    s.add_argument("--sec", type=float, default=4, help="har image kitne sec (voice ho to auto)"); common(s); s.set_defaults(f=cmd_slideshow)
+    s.add_argument("--sec", type=float, default=4, help="har image kitne sec (voice ho to auto)")
+    s.add_argument("--plain", action="store_true",
+                   help="purana seedha center-zoom (bina subject-aware centre, bina grain/vignette)")
+    common(s); s.set_defaults(f=cmd_slideshow)
     s = sp.add_parser("reel"); s.add_argument("--clips", nargs="+", required=True)
     s.add_argument("--xfade", type=float, default=0, help="clips ke beech transition (sec), jaise 0.5")
     s.add_argument("--transition", default="fade", help="fade, dissolve, wipeleft, slideleft, circleopen, ...")

@@ -43,8 +43,18 @@ PYEOF
 [ -n "$SRC" ] || { echo "config.toml mein Pexels ya Pixabay ki key nahi mili (docs/moneyprinter-visuals.md dekho)"; exit 1; }
 case "$SRC" in pexels|pixabay) ;; *) echo "sirf free sources: pexels ya pixabay"; exit 1;; esac
 echo "Source: $SRC"
-RES="$("$PY" cli.py --video-script "$SCRIPT" --video-terms "$TERMS" --video-source "$SRC" \
-      --video-aspect "$ASPECT" --voice-name no-voice --stop-at materials 2>/dev/null | tail -1)"
+mkdir -p "$HERE/input/stock"
+LOG="$HERE/input/stock/_last_mpt.log"
+set +e
+"$PY" cli.py --video-script "$SCRIPT" --video-terms "$TERMS" --video-source "$SRC" \
+      --video-aspect "$ASPECT" --voice-name no-voice --stop-at materials >"$LOG.out" 2>"$LOG"
+CODE=$?
+set -e
+RES="$(tail -1 "$LOG.out" 2>/dev/null || true)"
+if [ "$CODE" -ne 0 ] && [ -z "$RES" ]; then
+  echo "MoneyPrinterTurbo ruk gaya (code $CODE). Aakhri lines:"; tail -15 "$LOG" | grep -viE "key|token|secret" || true
+  echo "Poora log: $LOG"; exit 1
+fi
 # The CLI prints one JSON line; at --stop-at materials it holds "materials": [clip paths] (and the task id).
 LIST="$(printf '%s' "$RES" | python3 -c "
 import json,sys

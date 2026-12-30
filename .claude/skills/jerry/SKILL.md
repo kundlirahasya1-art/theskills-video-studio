@@ -88,6 +88,18 @@ This repo (`kundlirahasya1-art/theskills-video-studio`, on the Mac at `~/Desktop
   `cd ~/Desktop/theskills-video-studio && git pull && python3 vs.py image --prompts input/<story>_p<N>_prompts.txt --style horror-comic --name <story>_p<N> --characters "<all LOOK LINES>"`
   Use `--style comic` for non-horror. From Part 2 on, add `--ref input/ai/<story>_p1_<best>.jpg` for the same faces. Say which images to make first (the clearest face of each character).
 - **Video:** `python3 vs.py slideshow --images input/ai/<story>_p<N>_*.jpg --voice <voice.mp3> --captions <captions.txt> --karaoke ...` (check `python3 vs.py slideshow -h` for options). Background music matched to mood, ducked under the voice. Check one frame for caption size and position before calling it done.
+- **Use the editor to the maximum (Mohit, 30 Dec 2026).** Reach for these commands first, before saying something can't be done:
+  | Job | Command |
+  |---|---|
+  | New photos for every scene, thumbnails, trailer frames | `image` (comic / horror-comic, `--characters`, `--ref`, `--aspect 16:9` for YouTube) |
+  | Part video from photos + voice | `slideshow` with `--karaoke`, `--grade`, `--music`, `--hook "<Hindi hook>"`, `--cta "Part N+1 kal"`, `--logo` + `--logo-pos`, `--fade`, `--normalize`, `--preset` |
+  | Fully branded video with transitions and end card | `build --scenes scenes.json --platform <youtube/instagram/facebook>` (one scene per image/clip, with its caption line) |
+  | Video from AI clips (Gemini/Veo) | `reel --clips ... --transition --auto-reframe` |
+  | Title card, "Part N", "To be continued", chapter cards | `textcards --script` |
+  | Word-by-word captions file timed to the voice | `captions --script ... --audio voice.mp3 --karaoke` |
+  | Cut the full movie into Shorts or a vertical trailer | `shorts --input movie.mp4 --seg <sec> --auto-reframe` |
+  | Remove a wrong line from a finished video | `edit` (delete the line in the .srt, the same part is cut from the video) |
+  Make each part in both sizes when it helps: 9:16 for Reels/Shorts and 16:9 (`--aspect 16:9`) for the YouTube full movie. After every render, look at one frame (caption size, logo, nothing over the centre) before calling it done.
 - The Cloudflare token lives only in the Mac's `~/.verma-studio.env`. Never ask for it, never write it in chat, a file or GitHub.
 - Keep the voice script and captions as separate copy-ready blocks.
 

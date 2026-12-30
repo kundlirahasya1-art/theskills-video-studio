@@ -44,3 +44,19 @@ python3 vs.py reel --clips input/stock/parchhai_p1/*.mp4 --voice input/parchhai_
 - MoneyPrinterTurbo also has **paid** AI video sources (Seedance, WaveSpeed, Aigei...). Never use a paid source
   without Mohit's yes; our wrapper only uses Pexels or Pixabay (free).
 - Claude's cloud shell and the Mac bridge shell cannot reach Pexels/Pixabay, so this runs from the Mac's Terminal.
+
+## Voice + music from MoneyPrinterTurbo (30 Dec 2026)
+One setup, three parts: **MoneyPrinterTurbo** brings free clips + free voice, **FFmpeg** does the cutting/mixing,
+**Verma Studio Editor (vs.py)** does all editing (captions, brand, hook/CTA, music ducking).
+```
+bash tools/mpt_visuals.sh night_city "sunset sky, city night" 9:16 15     # clips  -> input/stock/night_city/
+bash tools/mpt_voice.sh intro swara "हर शाम एक नया मौका है..."             # voice  -> input/voice/intro.mp3
+python3 vs.py reel --clips input/stock/night_city/*.mp4 --voice input/voice/intro.mp3 \
+  --music ~/Desktop/MoneyPrinterTurbo/resource/songs/output003.mp3 --captions script.txt --brand theskills --aspect 9:16
+```
+- Voices: `madhur` (male, hi-IN-MadhurNeural) or `swara` (female, hi-IN-SwaraNeural). Free Microsoft Edge voices,
+  not an official licence: fine for tests; check before a monetised channel. No default is fixed yet (Mohit to decide).
+- Write the voice text in Devanagari: it sounds more natural than Roman Hinglish.
+- Music tracks in `resource/songs/` (29): licence not confirmed. Horror/romantic sound effects: free from Pixabay
+  Audio (download by hand for now).
+- First test, 30 Dec 2026: 1 Pixabay clip + Madhur/Swara voice + music → 14 sec sample, worked.

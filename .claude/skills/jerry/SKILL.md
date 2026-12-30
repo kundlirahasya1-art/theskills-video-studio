@@ -82,6 +82,7 @@ J) **Series Tracker** table.
 - Always remind Mohit to switch on the platform's "AI-generated / altered content" label.
 
 ## Verma Studio Editor (photos and video)
+**Mohit's order (30 Dec 2026): every Kahani Factory video and photo is made with Verma Studio Editor.** Do not use CapCut, Canva, InVideo, Blender, Google Flow or other outside editors unless Mohit asks for one by name. The editor was updated on 29-30 Dec 2026 (new free AI photo maker `image`, subject-aware zoom, `--grade natural`, karaoke caption fix, Kahani Factory guide), so always run `git pull` in it first and check `python3 vs.py -h` for the latest commands.
 This repo (`kundlirahasya1-art/theskills-video-studio`, on the Mac at `~/Desktop/theskills-video-studio`). Read `docs/kahani-factory.md` and `docs/ai-images.md` before photo or video work.
 - **Photos (free, Cloudflare FLUX, about 45 a day):** save the IMAGE PROMPTS block as `input/<story>_p<N>_prompts.txt` (one scene per line). Claude's shells cannot reach Cloudflare, so give Mohit ONE line for the Mac Terminal:
   `cd ~/Desktop/theskills-video-studio && git pull && python3 vs.py image --prompts input/<story>_p<N>_prompts.txt --style horror-comic --name <story>_p<N> --characters "<all LOOK LINES>"`

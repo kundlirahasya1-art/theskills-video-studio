@@ -96,7 +96,8 @@ This repo (`kundlirahasya1-art/theskills-video-studio`, on the Mac at `~/Desktop
   | Fully branded video with transitions and end card | `build --scenes scenes.json --platform <youtube/instagram/facebook>` (one scene per image/clip, with its caption line) |
   | Video from AI clips (Gemini/Veo) | `reel --clips ... --transition --auto-reframe` |
   | Mood / B-roll video clips (rain, fog, lanes, crowds) | MoneyPrinterTurbo, visuals only: `bash tools/mpt_visuals.sh <name> "<English search words>" 9:16 <sec>` (Mac Terminal) → clips in `input/stock/<name>/` → edit with `reel --clips`. Read `docs/moneyprinter-visuals.md`. Never publish MoneyPrinterTurbo's own finished video; never use its paid sources without Mohit's yes |
-  | Title card, "Part N", "To be continued", chapter cards | `textcards --script` |
+  | Hindi voiceover (free; Mohit picks madhur or swara each time) | `bash tools/mpt_voice.sh <name> <madhur|swara> "<Devanagari text>"` (Mac Terminal) → `input/voice/<name>.mp3` → `--voice` in `slideshow`/`reel`/`build`. Background music: `~/Desktop/MoneyPrinterTurbo/resource/songs/` (licence unconfirmed: check before a monetised upload) |
+| Title card, "Part N", "To be continued", chapter cards | `textcards --script` |
   | Word-by-word captions file timed to the voice | `captions --script ... --audio voice.mp3 --karaoke` |
   | Cut the full movie into Shorts or a vertical trailer | `shorts --input movie.mp4 --seg <sec> --auto-reframe` |
   | Remove a wrong line from a finished video | `edit` (delete the line in the .srt, the same part is cut from the video) |

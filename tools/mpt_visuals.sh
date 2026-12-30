@@ -30,7 +30,20 @@ SCRIPT="$(python3 -c "import sys; print(' '.join(['.']*max(1,int(sys.argv[1])//2
 
 cd "$MPT"
 PY="python3"; [ -x ".venv/bin/python" ] && PY=".venv/bin/python"
-RES="$("$PY" cli.py --video-script "$SCRIPT" --video-terms "$TERMS" --video-source pexels \
+# Use whichever free stock source has a key in config.toml (Pexels paused new keys in Dec 2026; Pixabay works).
+SRC="${MPT_SOURCE:-$(python3 - <<'PYEOF'
+import re
+s=open('config.toml').read()
+def has(name):
+    m=re.search(r'^\s*'+name+r'\s*=\s*\[(.*?)\]', s, re.M|re.S)
+    return bool(m and any(k.strip() for k in re.findall(r'"([^"]*)"', m.group(1))))
+print('pexels' if has('pexels_api_keys') else 'pixabay' if has('pixabay_api_keys') else '')
+PYEOF
+)}"
+[ -n "$SRC" ] || { echo "config.toml mein Pexels ya Pixabay ki key nahi mili (docs/moneyprinter-visuals.md dekho)"; exit 1; }
+case "$SRC" in pexels|pixabay) ;; *) echo "sirf free sources: pexels ya pixabay"; exit 1;; esac
+echo "Source: $SRC"
+RES="$("$PY" cli.py --video-script "$SCRIPT" --video-terms "$TERMS" --video-source "$SRC" \
       --video-aspect "$ASPECT" --voice-name no-voice --stop-at materials 2>/dev/null | tail -1)"
 # The CLI prints one JSON line; at --stop-at materials it holds "materials": [clip paths] (and the task id).
 LIST="$(printf '%s' "$RES" | python3 -c "

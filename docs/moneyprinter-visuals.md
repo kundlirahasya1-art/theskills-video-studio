@@ -6,7 +6,9 @@
 MoneyPrinterTurbo's own finished videos: one-click template videos risk YouTube's "inauthentic content" rule.
 
 ## One-time setup on the Mac (Mohit, about 10 minutes, free)
-1. Free Pexels API key: pexels.com/api → sign up → copy the key. (Never send it in chat.)
+1. Free stock key (never send it in chat):
+   - **Pixabay** (use this): sign in at pixabay.com, open pixabay.com/api/docs/ and copy "Your API key" (shown in the Parameters table). Put it as `pixabay_api_keys = ["KEY"]`.
+   - Pexels paused new API keys (seen 30 Dec 2026: "New API key issuance is currently paused"). If you already have a Pexels key, `pexels_api_keys = ["KEY"]` also works.
 2. In the Mac's **Terminal**:
    ```bash
    cd ~/Desktop
@@ -14,7 +16,7 @@ MoneyPrinterTurbo's own finished videos: one-click template videos risk YouTube'
    cd MoneyPrinterTurbo
    python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
    cp config.example.toml config.toml
-   open -e config.toml     # find  pexels_api_keys = []  and write  pexels_api_keys = ["YOUR_KEY"]  then save
+   open -e config.toml     # find  pixabay_api_keys = []  and write  pixabay_api_keys = ["YOUR_KEY"]  then save
    ```
    Needs Python 3.11 or newer (`python3 --version`). If older: install Python 3.11+ from python.org first.
 
@@ -40,5 +42,5 @@ python3 vs.py reel --clips input/stock/parchhai_p1/*.mp4 --voice input/parchhai_
 - Pexels/Pixabay clips have their own licence: fine for normal use, but avoid clips that show a recognisable
   brand or a real person in a way that suggests they are part of our story.
 - MoneyPrinterTurbo also has **paid** AI video sources (Seedance, WaveSpeed, Aigei...). Never use a paid source
-  without Mohit's yes; our wrapper only uses Pexels.
-- Claude's cloud shell and the Mac bridge shell cannot reach Pexels, so this runs from the Mac's Terminal.
+  without Mohit's yes; our wrapper only uses Pexels or Pixabay (free).
+- Claude's cloud shell and the Mac bridge shell cannot reach Pexels/Pixabay, so this runs from the Mac's Terminal.

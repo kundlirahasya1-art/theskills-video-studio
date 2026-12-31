@@ -1,0 +1,81 @@
+# Gemini <-> Claude bridge (Mohit, 31 Dec 2026). Gemini runs here on GitHub's servers and reads this repo's code.
+# Ask:  comment "@gemini <sawaal>" on any issue or PR (optional: "@gemini paths=backend/server.js <sawaal>").
+# Auto: every new PR gets a short Gemini review. Claude reads these replies with gh and answers back.
+# Needs repo secret GEMINI_API_KEY (free key from aistudio.google.com, Kundli Rahasya Google ID). Code is read-only.
+name: Gemini
+on:
+  issue_comment:
+    types: [created]
+  pull_request:
+    types: [opened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      question: {description: "Gemini se kya poochna hai", required: true}
+      paths: {description: "Sirf ye files/folders (space se alag, khaali = poora repo)", required: false}
+      issue: {description: "Jawab is issue number par comment hoga (khaali = sirf log)", required: false}
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+concurrency:
+  group: gemini-${{ github.event.issue.number || github.event.pull_request.number || github.run_id }}
+jobs:
+  ask:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '@gemini') &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Prepare question
+        id: q
+        env:
+          EVENT: ${{ github.event_name }}
+          COMMENT: ${{ github.event.comment.body }}
+          IN_Q: ${{ github.event.inputs.question }}
+          IN_P: ${{ github.event.inputs.paths }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess
+          ev = os.environ["EVENT"]; paths = ""; ctx = ""
+          if ev == "issue_comment":
+              q = os.environ["COMMENT"][len("@gemini"):].strip()
+              m = re.match(r"paths=(\S+)\s*", q)
+              if m: paths, q = m.group(1).replace(",", " "), q[m.end():]
+          elif ev == "workflow_dispatch":
+              q, paths = os.environ["IN_Q"], os.environ.get("IN_P", "")
+          else:
+              q = f"Is PR ka short review karo ({os.environ['PR_TITLE']}): bugs, security, kuch toota to nahi? Max 10 points."
+              ctx = subprocess.run(["git", "diff", os.environ["BASE"], os.environ["HEAD"]], capture_output=True, text=True).stdout[:200000]
+              names = subprocess.run(["git", "diff", "--name-only", os.environ["BASE"], os.environ["HEAD"]], capture_output=True, text=True).stdout.split()
+              paths = " ".join(n for n in names if os.path.exists(n))[:4000]
+          open("/tmp/q.txt", "w").write(q); open("/tmp/ctx.txt", "w").write(ctx)
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"paths={paths}\n")
+          PY
+      - name: Pack code
+        env:
+          P: ${{ steps.q.outputs.paths }}
+        run: |
+          [ -z "$P" ] && [ -f .github/gemini/default_paths ] && P="$(cat .github/gemini/default_paths)"
+          python3 .github/gemini/pack.py . $P --max-kb 700 --out /tmp/pack.txt
+      - name: Ask Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          QUESTION="$(cat /tmp/q.txt)" CONTEXT="$(cat /tmp/ctx.txt)" PACK=/tmp/pack.txt python3 .github/gemini/ask.py > /tmp/answer.md
+          cat /tmp/answer.md
+      - name: Post answer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUM: ${{ github.event.issue.number || github.event.pull_request.number || github.event.inputs.issue }}
+        run: |
+          if [ -z "$NUM" ]; then echo "No issue number: answer is in the log above."; exit 0; fi
+          { echo "**Gemini** (auto, $(date -u +%F)):"; echo; cat /tmp/answer.md; } > /tmp/post.md
+          gh api "repos/${{ github.repository }}/issues/$NUM/comments" -F body=@/tmp/post.md >/dev/null && echo posted

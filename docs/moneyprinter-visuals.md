@@ -60,3 +60,11 @@ python3 vs.py reel --clips input/stock/night_city/*.mp4 --voice input/voice/intr
 - Music tracks in `resource/songs/` (29): licence not confirmed. Horror/romantic sound effects: free from Pixabay
   Audio (download by hand for now).
 - First test, 30 Dec 2026: 1 Pixabay clip + Madhur/Swara voice + music → 14 sec sample, worked.
+
+## Background sounds library (31 Dec 2026)
+On Mohit's Mac: `input/sounds/<mood>/` (not in git; list + licence in `input/sounds/SOURCES.md`).
+Moods: horror, suspense, romantic, emotional, happy, devotional (3 each) + sfx (whoosh x2, heartbeat, door creak,
+rain+thunder). All from Pixabay, free licence, and each page was checked to NOT say "Content ID Registered"
+(most Pixabay *music* is Content ID registered and can get a YouTube claim, so prefer these files or check the page).
+Use: `--music input/sounds/horror/horror_02_horror-trailer.mp3` (vs.py ducks it under the voice).
+Prefer these over `MoneyPrinterTurbo/resource/songs/` (licence unknown).

@@ -530,30 +530,34 @@ def cmd_slideshow(a):
         for i, img in enumerate(imgs):
             o = tmp / f"c{i}.mp4"
             zoom_in = (i % 2 == 0)
+            # 31 Dec 2026 (Mohit: "zoom beech-beech mein kaanpti hai"): zoompan har frame x/y ko poore pixel par
+            # round karta tha + yuv420 crop sirf even offset leta tha -> photo hilti/jhatke khaati thi. Ab: rgb24,
+            # 2x canvas par har frame naya scale (sirf even size) + crop, phir lanczos se w x h = half-pixel smooth.
+            D = max(per, 0.1)
+            W2, H2 = w * 2, h * 2
             if getattr(a, "plain", False):
-                zin = "min(zoom+0.0007,1.18)" if zoom_in else "if(eq(on,0),1.18,max(zoom-0.0007,1.0))"
-                x_expr, y_expr = "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+                prog = f"(t/{D:.3f})"
+                fx = fy = 0.5
                 post_fx = ""
             else:
-                # ease-in/out curve: sin^2 progress (0->1 ya 1->0), seedha linear increment se zyada natural lagta hai
-                prog = f"pow(sin(PI/2*on/{max(frames - 1, 1)}),2)"
-                zin = f"1+0.18*{prog}" if zoom_in else f"1.18-0.18*{prog}"
+                # ease-in/out curve: sin^2 progress, seedha linear se zyada natural
+                prog = f"pow(sin(PI/2*min(t/{D:.3f}\\,1)),2)"
                 try:
                     cx, cy = _bbox_centroid(img)
                 except Exception:
                     cx, cy = None, None
-                # subject thoda off-center ho to zoom usi taraf thoda khincho — par zyada nahi (black edge na aaye)
+                # subject thoda off-center ho to zoom usi taraf thoda khincho (black edge kabhi nahi: 0..1 ke andar)
                 bx = max(-0.15, min(0.15, (cx - 0.5))) if cx is not None else 0.0
                 by = max(-0.15, min(0.15, (cy - 0.5))) if cy is not None else 0.0
-                # bias ko zoom-slack ke hisaab se scale karo (available = iw/2-(iw/zoom/2)) — zoom=1 (poora frame
-                # dikh raha) par slack hi 0 hai, warna bias usko frame se bahar dhakka de deta (edge pe chipak jaata)
-                x_expr = f"(iw/2-(iw/zoom/2))*{1 + bx:.3f}"
-                y_expr = f"(ih/2-(ih/zoom/2))*{1 + by:.3f}"
+                fx, fy = 0.5 * (1 + bx), 0.5 * (1 + by)
                 # halka temporal grain + bahut dheere saans leta vignette (sticker nahi, texture hai)
                 post_fx = ",noise=alls=7:allf=t+u,vignette=angle='PI/5+0.025*sin(2*PI*t/4)':eval=frame"
-            vf = (f"scale={w*2}:{h*2}:force_original_aspect_ratio=increase,crop={w*2}:{h*2},"
-                  f"zoompan=z='{zin}':x='{x_expr}':y='{y_expr}':d={frames}:s={w}x{h}:fps={FPS}{post_fx},format=yuv420p")
-            run(["ffmpeg", "-y", "-loop", "1", "-i", img, "-vf", vf, "-frames:v", str(frames),
+            Z = f"(1+0.18*{prog})" if zoom_in else f"(1.18-0.18*{prog})"
+            vf = (f"format=rgb24,scale={W2}:{H2}:force_original_aspect_ratio=increase,crop={W2}:{H2},"
+                  f"scale=w='2*trunc({W2}*{Z}/2)':h='2*trunc({H2}*{Z}/2)':eval=frame:flags=bicubic,"
+                  f"crop={W2}:{H2}:x='(iw-{W2})*{fx:.3f}':y='(ih-{H2})*{fy:.3f}',"
+                  f"scale={w}:{h}:flags=lanczos,fps={FPS}{post_fx},format=yuv420p")
+            run(["ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-i", img, "-vf", vf, "-frames:v", str(frames),
                  "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(o)])
             lines.append(f"file '{o}'")
         listf.write_text("\n".join(lines))

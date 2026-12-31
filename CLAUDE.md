@@ -7,6 +7,10 @@
   maanga) — `_bbox_centroid` (pehle se maujood, pure ffmpeg, koi pip install nahi) se zoom centre decide hota hai,
   `--plain` se purana seedha-center wala wapas milta hai. CapCut jaise sticker/filter effects Mohit ko pasand nahi
   ("chutiya" bola unhone) — koi bhi naya "effect" add karne se pehle ye yaad rakhna.
+- **Zoom kaanpna FIX (31 Dec 2026, Mohit kai baar bole):** Ken Burns mein `zoompan` KABHI mat lagana — wo har frame
+  x/y poore pixel par round karta hai aur yuv420 crop sirf even offset leta hai, isliye photo hilti/jhatke khaati hai.
+  Sahi tareeka (slideshow mein laga hai): `format=rgb24` → 2x canvas → `scale=...:eval=frame` (even size) → `crop` →
+  lanczos se final size. Pan ke liye 4x canvas. Naya effect likho to yahi pattern use karo.
 - **`--grade natural` (29 Dec 2026):** "color/lighting natural karo" wala ask isi se poora hota hai — halka
   white-balance + bahut dheemi S-curve, koi tint/push nahi. Warm/cinema/bright/punch alag stylized looks hain,
   inhe mat ghulao "natural" ke saath.

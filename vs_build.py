@@ -222,10 +222,10 @@ def cmd_build(a):
         amap = None
         if vi and mi:
             # music awaaz ke neeche duck (sidechain), shuru/ant fade
-            fc.append(f"[{vi}:a]loudnorm=I=-12:TP=-1.0:LRA=7,asplit=2[va][vk];[{mi}:a]volume=0.16,afade=t=in:d=1.2,afade=t=out:st={max(total-1.5,0):.2f}:d=1.5[m0];"
-                      f"[m0][vk]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[ma];[va][ma]amix=inputs=2:duration=first:normalize=0[a]"); amap = "[a]"
+            fc.append(f"[{vi}:a]loudnorm=I=-12:TP=-1.0:LRA=7,aresample=48000,aformat=channel_layouts=stereo,asplit=2[va][vk];[{mi}:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.16,afade=t=in:d=1.2,afade=t=out:st={max(total-1.5,0):.2f}:d=1.5[m0];"
+                      f"[m0][vk]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[ma];[va][ma]amix=inputs=2:duration=first:normalize=0,apad[a]"); amap = "[a]"  # 31 Dec: loudnorm 192k + asplit se awaaz ant mein kat rahi thi; resample + apad se poori
         elif vi:
-            fc.append(f"[{vi}:a]loudnorm=I=-12:TP=-1.0:LRA=7[a]"); amap = "[a]"
+            fc.append(f"[{vi}:a]loudnorm=I=-12:TP=-1.0:LRA=7,aresample=48000,apad[a]"); amap = "[a]"
         elif mi:
             fc.append(f"[{mi}:a]volume=0.3[a]"); amap = "[a]"
         cmd += ["-filter_complex", ";".join(fc), "-map", "[v]"]

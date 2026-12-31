@@ -28,6 +28,18 @@ def run(cmd, cwd=None):
     return r
 
 
+def pick_mood(mood):
+    """--mood horror  -> input/sounds/horror/ ki pehli file; --mood horror:2 -> doosri. Library: input/sounds/SOURCES.md"""
+    name, _, num = mood.partition(":")
+    folder = Path(__file__).resolve().parent / "input" / "sounds" / name
+    files = sorted(f for f in folder.glob("*") if f.suffix.lower() in (".mp3", ".wav", ".m4a", ".ogg"))
+    if not files:
+        have = sorted(d.name for d in folder.parent.glob("*") if d.is_dir()) if folder.parent.exists() else []
+        sys.exit(f"mood '{name}' ki koi awaaz nahi mili ({folder}). Maujood moods: {', '.join(have) or 'koi nahi'}")
+    i = int(num) - 1 if num.isdigit() else 0
+    return str(files[min(max(i, 0), len(files) - 1)])
+
+
 def need(tool):
     if not shutil.which(tool):
         sys.exit(f"'{tool}' nahi mila. Mac par: brew install ffmpeg")
@@ -655,6 +667,7 @@ def main():
     def common(s):
         s.add_argument("--voice", help="voice-over audio (mp3/wav/m4a)")
         s.add_argument("--music", help="background music (low volume)")
+        s.add_argument("--mood", help="scene ka mood: input/sounds/<mood>/ se music khud lagao (horror, suspense, romantic, emotional, happy, devotional; 'horror:2' = doosri file). --music diya ho to wahi chalega")
         s.add_argument("--captions", help=".txt script (auto-timed) ya .srt")
         s.add_argument("--karaoke", action="store_true",
                        help="reel-wala style: phrase dikhta hai, bola jaane wala word brand ke highlight rang mein chamakta hai (ek baar mein --captions ek .txt script hona chahiye, .srt nahi)")
@@ -704,6 +717,8 @@ def main():
     s.set_defaults(f=cmd_edit)
     import vs_build, vs_web, vs_image; vs_build.add_parser(sp, ASPECTS); vs_web.add_parser(sp); vs_image.add_parser(sp, ASPECTS)
     a = p.parse_args()
+    if getattr(a, "mood", None) and not getattr(a, "music", None):
+        a.music = pick_mood(a.mood); print("Mood music:", a.music)
     if a.f is not vs_image.cmd_image: need("ffprobe")
     a.f(a)
 

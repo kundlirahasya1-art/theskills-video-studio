@@ -221,6 +221,7 @@ def add_parser(sp, ASPECTS_, defaults=None):
     s.add_argument("--scenes", required=True, help="scenes.json (templates/example-scenes.json dekho)")
     s.add_argument("--brand", default="kundlirahasya")
     s.add_argument("--voice"); s.add_argument("--music")
+    s.add_argument("--mood", help="input/sounds/<mood>/ se music (horror, romantic, ...); --music diya ho to wahi")
     s.add_argument("--logo", help="logo overlay png (default: brand ka)")
     s.add_argument("--aspect", default="9:16", choices=list(ASPECTS))
     s.add_argument("--platform", default="youtube", choices=["youtube", "instagram", "none"], help="end card ke shabd")

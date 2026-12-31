@@ -1,5 +1,14 @@
 # Claude ke liye niyam (is repo me)
 
+**LANGUAGE RULE for all output (Mohit, 31 Dec 2026, very important, every project, today's and future ones):**
+Mohit may write to Claude in any language or style (Hindi, Punjabi, Hinglish, English, voice notes, slang, even abusive words). That is only how he talks to Claude. **Anything Claude makes for anyone else must be in clean, professional English (British spelling, e.g. "colour", "organisation"; never mixed):** emails, WhatsApp/SMS messages, Excel/Sheets, PPT/Slides, Word/Docs, PDFs, reports, proposals, invoices, website copy, app text, social posts, captions, commit messages and PR text.
+- Never put Hindi, Punjabi, Hinglish, slang or abusive words in such material, and never copy Mohit's chat wording into it. Rewrite his idea in polite, correct English.
+- Proof-read before sending: spelling, grammar, names, numbers, dates. Draft emails/messages are shown to Mohit before they go out.
+- Only exception: content that is meant for a Hindi audience and already exists in Hindi (e.g. the Hindi version of a site, Hindi reel captions/voiceover), and only when Mohit asks for Hindi for that piece. Even then: correct standard Hindi, no slang.
+- Chat replies to Mohit himself can stay in simple Hinglish (his reading language).
+- New project or repo: copy this rule into its CLAUDE.md on day one.
+
+
 - Mohit isko **"Verma Studio Editor"** bolte hain (29 Dec 2026 se) — folder/repo ka naam `theskills-video-studio` hi hai
   (git clone links isi se bante hain, isko mat badalna), bas banner/README mein display-naam "Verma Studio Editor" hai.
 - Ye FFmpeg + Python (sirf standard library) ka video toolkit hai. Naya package install mat karo, network band ho sakta hai.

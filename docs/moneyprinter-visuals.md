@@ -68,3 +68,14 @@ rain+thunder). All from Pixabay, free licence, and each page was checked to NOT 
 (most Pixabay *music* is Content ID registered and can get a YouTube claim, so prefer these files or check the page).
 Use: `--music input/sounds/horror/horror_02_horror-trailer.mp3` (vs.py ducks it under the voice).
 Prefer these over `MoneyPrinterTurbo/resource/songs/` (licence unknown).
+
+### More added later on 31 Dec 2026
+- New moods: mystery, epic, motivational, calm, comedy (3 each, comedy 2). `--mood mystery` etc.
+- `songs/` (5): free Hindi/Indian songs with vocals, several are AI-made on Pixabay. Content ID checked. Use as
+  `--mood songs:3` or `--music input/sounds/songs/<file>`; keep voiceover off or very short over a vocal song.
+- `sfx/` now 21: whoosh/swoosh, boom impact, riser, pop, ding, camera shutter, typing, footsteps, wind, applause,
+  evil laugh, ghost whisper, scream, clock ticking, glitch, magic sparkle, heartbeat, door creak, rain+thunder.
+- **Visual effects overlays** (videos): `input/effects/<type>/` = lightleak, filmgrain, particles, smoke, bokeh,
+  sparks, rain (2 each). List: `input/effects/SOURCES.md`. Not wired into vs.py yet (Mohit dislikes CapCut-style
+  effects: use lightly, only when the scene needs it). One-off ffmpeg example (light leak on a finished video):
+  `ffmpeg -i in.mp4 -stream_loop -1 -i input/effects/lightleak/<file>.mp4 -filter_complex "[1:v]scale=1080:1920,format=gbrp[o];[0:v]format=gbrp[b];[b][o]blend=all_mode=screen:shortest=1,format=yuv420p" -c:a copy out.mp4`

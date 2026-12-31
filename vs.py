@@ -667,7 +667,7 @@ def main():
     def common(s):
         s.add_argument("--voice", help="voice-over audio (mp3/wav/m4a)")
         s.add_argument("--music", help="background music (low volume)")
-        s.add_argument("--mood", help="scene ka mood: input/sounds/<mood>/ se music khud lagao (horror, suspense, romantic, emotional, happy, devotional; 'horror:2' = doosri file). --music diya ho to wahi chalega")
+        s.add_argument("--mood", help="scene ka mood: input/sounds/<mood>/ se music khud lagao (horror, suspense, mystery, romantic, emotional, happy, calm, comedy, epic, motivational, devotional, songs; 'horror:2' = doosri file). --music diya ho to wahi chalega")
         s.add_argument("--captions", help=".txt script (auto-timed) ya .srt")
         s.add_argument("--karaoke", action="store_true",
                        help="reel-wala style: phrase dikhta hai, bola jaane wala word brand ke highlight rang mein chamakta hai (ek baar mein --captions ek .txt script hona chahiye, .srt nahi)")

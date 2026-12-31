@@ -45,3 +45,15 @@ their characters, handles, art or words.
 - Before/after slider: two copies of the scene, `crop` the "after" copy to a width that grows with `t`, overlay
   it on the "before" copy, then draw a thin white line + "PEHLE/BAAD" labels at the edge.
 - `vs.py build --scenes scenes.json` for the whole reel: one scene per step, with its caption line.
+
+## Photos made only with code (no AI app, no cost) — 31 Dec 2026
+For backgrounds (space, sky, planets, light), write a GLSL shader and render it in headless Chrome (WebGL2 works
+on the CPU via SwiftShader). What makes it look real (learnt from the "realistic jungle cabin" reel):
+physically based light (atmosphere scattering: Rayleigh + Mie), real sun direction and shadows/terminator,
+procedural noise (fbm) at several scales so nothing looks flat, small sparse details (city lights, stars),
+tone mapping + gamma, and a camera like a real one (orbit height, narrow lens). Flat 2D drawing with numpy
+looked like clip-art, so use shaders.
+- Example: `tools/procedural/earth_sunrise.html` (sunrise over Earth from orbit, for "videsh" topics).
+- Render: `python3 tools/procedural/shot.py 1080 out.png tools/procedural/earth_sunrise.html` (needs Playwright + Chrome
+  with `--use-angle=swiftshader`).
+- Good for space, sky, abstract light. For people, temples or real places use Gemini (Nano Banana / Veo).

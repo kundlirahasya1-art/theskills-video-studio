@@ -46,6 +46,8 @@ python3 vs.py reel --clips input/stock/parchhai_p1/*.mp4 --voice input/parchhai_
 - Claude's cloud shell and the Mac bridge shell cannot reach Pexels/Pixabay, so this runs from the Mac's Terminal.
 
 ## Voice + music from MoneyPrinterTurbo (30 Dec 2026)
+> **31 Dec 2026 update (Mohit):** MoneyPrinterTurbo ki awaaz (Madhur/Swara) ab use nahi karni. Awaaz app se (ElevenLabs), AI clips/photos Gemini se, MoneyPrinterTurbo sirf graphics/effects/stock clips ke liye. Neeche ka `mpt_voice.sh` sirf tab jab Mohit khud maange.
+
 One setup, three parts: **MoneyPrinterTurbo** brings free clips + free voice, **FFmpeg** does the cutting/mixing,
 **Verma Studio Editor (vs.py)** does all editing (captions, brand, hook/CTA, music ducking).
 ```

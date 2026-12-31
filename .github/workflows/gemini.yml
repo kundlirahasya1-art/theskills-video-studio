@@ -1,7 +1,7 @@
 # Gemini <-> Claude bridge (Mohit, 31 Dec 2026). Gemini runs here on GitHub's servers and reads this repo's code.
 # Ask:  comment "@gemini <sawaal>" on any issue or PR (optional: "@gemini paths=backend/server.js <sawaal>").
 # Auto: every new PR gets a short Gemini review. Claude reads these replies with gh and answers back.
-# Needs repo secret GEMINI_API_KEY (free key from aistudio.google.com, Kundli Rahasya Google ID). Code is read-only.
+# Needs repo secret GEMINI_BRIDGE_KEY (free key from aistudio.google.com, Kundli Rahasya Google ID). Code is read-only.
 name: Gemini
 on:
   issue_comment:
@@ -70,7 +70,8 @@ jobs:
           python3 .github/gemini/pack.py . $P --max-kb 700 --out /tmp/pack.txt
       - name: Ask Gemini
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # free AI Studio key just for this bridge first; GEMINI_API_KEY (EasyMeds: Veo key) only as fallback
+          GEMINI_API_KEY: ${{ secrets.GEMINI_BRIDGE_KEY || secrets.GEMINI_API_KEY }}
         run: |
           QUESTION="$(cat /tmp/q.txt)" CONTEXT="$(cat /tmp/ctx.txt)" PACK=/tmp/pack.txt python3 .github/gemini/ask.py > /tmp/answer.md
           cat /tmp/answer.md

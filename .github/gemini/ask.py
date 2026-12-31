@@ -6,7 +6,7 @@ import json, os, sys, urllib.request, urllib.error
 
 key = os.environ.get("GEMINI_API_KEY", "").strip()
 if not key:
-    print("GEMINI_API_KEY secret nahi mila. Repo Settings > Secrets and variables > Actions mein GEMINI_API_KEY daalo."); sys.exit(0)
+    print("GEMINI_BRIDGE_KEY secret nahi mila. Repo Settings > Secrets and variables > Actions mein GEMINI_BRIDGE_KEY (free AI Studio key) daalo."); sys.exit(0)
 model = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
 question = os.environ.get("QUESTION", "").strip() or "Is code ko review karo."
 code = open(os.environ["PACK"], encoding="utf-8").read() if os.environ.get("PACK") else ""

@@ -6,5 +6,14 @@
   "bg": "#3730A3",
   "fg": "#FFFFFF",
   "outline": "#111827",
-  "note": "Rang/font apne hisaab se badlo."
+  "note": "Rang/font apne hisaab se badlo.",
+  "name_en": "TheSkills",
+  "logo": "brands/assets/theskills-logo.png",
+  "socials": {
+    "instagram": null,
+    "youtube": null,
+    "facebook": null
+  },
+  "play_store": null,
+  "todo": "Mohit se TheSkills ke social handles poochho"
 }

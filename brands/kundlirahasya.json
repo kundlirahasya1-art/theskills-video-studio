@@ -11,5 +11,14 @@
   "logo": "brands/assets/kundlirahasya-logo-overlay.png",
   "highlight": "#FFD54A",
   "chip": "#2B1055",
-  "scene_text_size": 74
+  "scene_text_size": 74,
+  "socials": {
+    "instagram": "@kundlirahasya1",
+    "youtube": "@KundliRahasyaOfficial",
+    "facebook": "facebook.com/profile.php?id=61595461986855"
+  },
+  "play_store": {
+    "package": "com.kundlirahasya.app",
+    "show_badge": "only when Mohit confirms the app is live"
+  }
 }

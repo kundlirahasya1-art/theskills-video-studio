@@ -32,6 +32,12 @@
 - **AI photo maker (29 Dec 2026, Mohit ne maanga):** `python3 vs.py image` — Cloudflare Workers AI (FLUX.2 klein 4B default, roz free quota 10,000 neurons ≈ 45 photos 9:16, andaza). ID/token Mohit khud `~/.verma-studio.env` mein rakhte hain — kabhi repo/chat mein nahi. Same kirdaar ke liye `--characters` + `--ref`. Poori guide: `docs/ai-images.md`. Kahani Factory ka poora tareeka (script → prompts → photos → video): `docs/kahani-factory.md`. **Visuals (30 Dec 2026, Mohit):** MoneyPrinterTurbo (MIT, `~/Desktop/MoneyPrinterTurbo`) sirf stock video clips laane ke liye — `tools/mpt_visuals.sh`, guide `docs/moneyprinter-visuals.md`; editing hamesha isi repo (vs.py) se. Photo *video clip* (chalta hua AI video) abhi bhi yahan nahi banta.
 - **Gemini bhi kaam karta hai (16 Dec 2026 se):** AI se video clip ya Gemini-quality photo chahiye ho to wo kaam Mohit ke Kundli Rahasya Google ID (kundlirahasya1@gmail.com) ke Gemini account mein hota hai (pinned chat/skill "suresh"). Agar koi aisa task yahan aaye, Mohit ko bata do ki ye Gemini wali chat mein karna hai.
 - **Standing rule (Mohit, 16 Dec 2026) — har video par lagu, koi bhi brand, YouTube ho ya Instagram:**
+  **0. (Mohit, 31 Dec 2026, company professionalism; Pvt Ltd ki taraf) HAR video mein, chahe kisi bhi website/brand ki ho
+  (KundliRahasya, EasyMeds, TheSkills, Kahani Factory ya aage koi naya project): (a) us brand ka asli LOGO, (b) logo ke
+  neeche brand/website ka NAAM, (c) jahan-jahan brand maujood hai un sab ke asli icon + handle: Instagram, YouTube,
+  Facebook, aur app Play Store par live ho to Google Play badge bhi. Sab details `brands/<brand>.json` mein (logo,
+  site, socials, play_store). Jo field khaali (null) ho, Mohit se poochho aur json mein bharo; bina asli logo ke video
+  final/publish mat karo. Naya brand aaye to pehle uski `brands/<naam>.json` banao.**
   1. **Brand ka apna logo asli use karo, khud mat banao.** Pehle brand ke apne repo me dekho (jaise `kundlirahasya` repo ka `brand/kr-video-logo-overlay.png`) — placeholder/invented logo kabhi mat banao.
   2. Logo akela kabhi mat lagao — logo ke saath/neeche channel/brand ka naam bhi likha hona chahiye (top-left par, watermark jagah par).
   3. Jahan bhi clips/photos chal rahi hon, un par kuch na kuch text zaroor dikhna chahiye, aur wo **animated** ho (fade/slide/typing jaisa kuch move/appear kare) — plain static text kabhi mat chhodo.

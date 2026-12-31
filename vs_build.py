@@ -11,7 +11,30 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ASPECTS = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}
-FPS = 30
+FPS = 24  # 31 Dec 2026: Gemini/Veo/Flow clips 24 fps; 30 par frame dohraye jaate the (atakti video)
+
+
+TRANSITIONS = ["slideup", "circleopen", "smoothleft", "wipeup", "zoomin", "fadeblack", "smoothup", "radial"]
+MOVES = ["pushin", "panright", "tiltup", "pullout", "panleft", "tiltdown"]
+
+
+def _move_vf(move, D, w, h):
+    """Photo par smooth camera movement (31 Dec 2026). zoompan nahi (wo kaanpta hai): rgb24 + bade canvas par
+    har frame scale/crop, phir lanczos se w x h. Moves: pushin, pullout, panleft, panright, tiltup, tiltdown, pushrot."""
+    D = max(D, 0.1); W2, H2 = w * 2, h * 2
+    base = f"format=rgb24,scale={W2}:{H2}:force_original_aspect_ratio=increase,crop={W2}:{H2}"
+    p = f"(t/{D:.3f})"
+    if move in ("pushin", "pullout", "pushrot"):
+        Z = f"(1+0.12*{p})" if move != "pullout" else f"(1.12-0.12*{p})"
+        rot = f",rotate=0.025*{p}:fillcolor=black@0" if move == "pushrot" else ""
+        return (f"{base},scale=w='2*trunc({W2}*{Z}/2)':h='2*trunc({H2}*{Z}/2)':eval=frame:flags=bicubic,"
+                f"crop={W2}:{H2}:x='(iw-{W2})/2':y='(ih-{H2})/2'{rot},scale={w}:{h}:flags=lanczos,fps={FPS},setsar=1,format=yuv420p")
+    # pan/tilt: 4x canvas, 12% bada, quarter-pixel smooth
+    W4, H4 = w * 4, h * 4; Wb, Hb = int(W4 * 1.12) // 2 * 2, int(H4 * 1.12) // 2 * 2
+    fx = {"panleft": f"1-{p}", "panright": p}.get(move, "0.5")
+    fy = {"tiltup": f"1-{p}", "tiltdown": p}.get(move, "0.5")
+    return (f"format=rgb24,scale={Wb}:{Hb}:force_original_aspect_ratio=increase:flags=bicubic,crop={Wb}:{Hb},"
+            f"crop={W4}:{H4}:x='(iw-{W4})*({fx})':y='(ih-{H4})*({fy})',scale={w}:{h}:flags=lanczos,fps={FPS},setsar=1,format=yuv420p")
 
 
 def _run(cmd, cwd=None):
@@ -125,6 +148,10 @@ def cmd_build(a):
             sc["_clip"] = cp if cp and cp.exists() else None
             if sc.get("clip") and not cp.exists():
                 sys.exit(f"Clip nahi mili: {cp}")
+            ip = (base / sc["image"]) if sc.get("image") else None
+            sc["_img"] = ip if ip and ip.exists() else None
+            if sc.get("image") and not ip.exists():
+                sys.exit(f"Photo nahi mili: {ip}")
             durs.append(float(sc["sec"]) if sc.get("sec") else (_dur(cp) if cp else 4.0))
         starts = [sum(durs[:i]) for i in range(len(durs))]
         total = sum(durs)
@@ -133,11 +160,16 @@ def cmd_build(a):
         for i, (sc, d) in enumerate(zip(scenes, durs)):
             L = d + (x if i < len(scenes) - 1 else 0)
             o = tmp / f"c{i}.mp4"
-            vf = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={FPS},setsar=1,format=yuv420p"
-            if a.delogo:
-                vf = f"delogo={a.delogo}," + vf if False else vf + f",delogo={a.delogo}"
+            dl = sc.get("delogo") or a.delogo   # source pixels mein (scale se pehle)
+            pre = f"delogo={dl}," if dl else ""
+            vf = f"{pre}scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={FPS},setsar=1,format=yuv420p"
             if sc["_clip"]:
-                _run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", sc["_clip"], "-an", "-t", f"{L:.3f}", "-vf", vf,
+                ss = ["-ss", f"{float(sc['start']):.3f}"] if sc.get("start") else []
+                _run(["ffmpeg", "-y", "-stream_loop", "-1"] + ss + ["-i", sc["_clip"], "-an", "-t", f"{L:.3f}", "-vf", vf,
+                      "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", o])
+            elif sc["_img"]:
+                ivf = pre + _move_vf(sc.get("move", MOVES[i % len(MOVES)]), L, w, h)
+                _run(["ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-i", sc["_img"], "-t", f"{L:.3f}", "-vf", ivf,
                       "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", o])
             else:
                 col = brand.get("bg", "#2B1055").lstrip("#")
@@ -153,7 +185,8 @@ def cmd_build(a):
             fcx, prev = [], "0:v"
             for k in range(1, len(paths)):
                 lbl = f"x{k}"
-                fcx.append(f"[{prev}][{k}:v]xfade=transition={a.transition}:duration={x:.3f}:offset={starts[k]:.3f}[{lbl}]")
+                tr = scenes[k].get("transition") or (TRANSITIONS[k % len(TRANSITIONS)] if a.transition == "auto" else a.transition)
+                fcx.append(f"[{prev}][{k}:v]xfade=transition={tr}:duration={x:.3f}:offset={starts[k]:.3f}[{lbl}]")
                 prev = lbl
             _run(cmd + ["-filter_complex", ";".join(fcx), "-map", f"[{prev}]", "-c:v", "libx264", "-preset", "veryfast",
                         "-crf", "20", "-pix_fmt", "yuv420p", joined])
@@ -162,7 +195,9 @@ def cmd_build(a):
             _run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", tmp / "l.txt", "-c", "copy", joined])
         # 4) ass + overlay + audio
         end_items = []
-        if a.platform == "youtube":
+        if isinstance(sj, dict) and sj.get(f"end_{a.platform}"):
+            end_items = sj[f"end_{a.platform}"]
+        elif a.platform == "youtube":
             end_items = ["सब्सक्राइब करें", "इंस्टाग्राम पर फ़ॉलो करें", "बेल आइकन दबाएँ"]
         elif a.platform == "instagram":
             end_items = ["फ़ॉलो करें"]
@@ -183,10 +218,12 @@ def cmd_build(a):
         if li:
             fc.append(f"[{li}:v]crop=220:220:0:0,scale={int(220*s)}:-1,format=rgba[lg]")
             fc.append(f"[{cur}][lg]overlay=0:0:shortest=1[lo]"); cur = "lo"
-        fc.append(f"[{cur}]ass=t.ass[v]")
+        fc.append(f"[{cur}]noise=alls=5:allf=t+u,vignette=angle=PI/5,ass=t.ass[v]")  # halka grain + vignette
         amap = None
         if vi and mi:
-            fc.append(f"[{vi}:a]loudnorm=I=-12:TP=-1.0:LRA=7[va];[{mi}:a]volume=0.15[ma];[va][ma]amix=inputs=2:duration=first:normalize=0[a]"); amap = "[a]"
+            # music awaaz ke neeche duck (sidechain), shuru/ant fade
+            fc.append(f"[{vi}:a]loudnorm=I=-12:TP=-1.0:LRA=7,asplit=2[va][vk];[{mi}:a]volume=0.16,afade=t=in:d=1.2,afade=t=out:st={max(total-1.5,0):.2f}:d=1.5[m0];"
+                      f"[m0][vk]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[ma];[va][ma]amix=inputs=2:duration=first:normalize=0[a]"); amap = "[a]"
         elif vi:
             fc.append(f"[{vi}:a]loudnorm=I=-12:TP=-1.0:LRA=7[a]"); amap = "[a]"
         elif mi:
@@ -197,6 +234,20 @@ def cmd_build(a):
         cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-t", f"{total:.3f}",
                 "-movflags", "+faststart", out.resolve()]
         _run(cmd, cwd=tmp)
+        if getattr(a, "whoosh", True) and len(scenes) > 1 and amap:
+            # har transition par halka whoosh (ffmpeg se bana, koi copyright nahi)
+            wh = tmp / "wh.wav"
+            _run(["ffmpeg", "-y", "-f", "lavfi", "-i", "anoisesrc=c=pink:a=0.5:d=0.7", "-af",
+                  "highpass=f=300,lowpass=f=3500,afade=t=in:d=0.35,afade=t=out:st=0.35:d=0.35,volume=0.35", wh])
+            ins = ["-i", out.resolve(), "-i", wh]
+            dl = [f"[1:a]adelay={int(max(starts[k]-0.3,0)*1000)}|{int(max(starts[k]-0.3,0)*1000)}[w{k}]" for k in range(1, len(scenes))]
+            mix = "".join(f"[w{k}]" for k in range(1, len(scenes)))
+            fcw = ";".join([f"[1:a]asplit={len(scenes)-1}" + "".join(f"[s{k}]" for k in range(1, len(scenes)))] +
+                           [f"[s{k}]adelay={int(max(starts[k]-0.3,0)*1000)}|{int(max(starts[k]-0.3,0)*1000)}[w{k}]" for k in range(1, len(scenes))] +
+                           [f"[0:a]{mix}amix=inputs={len(scenes)}:duration=first:normalize=0[a]"])
+            o2 = tmp / "o2.mp4"
+            _run(["ffmpeg", "-y"] + ins + ["-filter_complex", fcw, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", o2])
+            shutil.move(str(o2), str(out.resolve()))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f"Ban gaya: {out}  ({total:.1f} sec, {len(scenes)} scenes)")
@@ -226,7 +277,8 @@ def add_parser(sp, ASPECTS_, defaults=None):
     s.add_argument("--aspect", default="9:16", choices=list(ASPECTS))
     s.add_argument("--platform", default="youtube", choices=["youtube", "instagram", "none"], help="end card ke shabd")
     s.add_argument("--xfade", type=float, default=0.4)
-    s.add_argument("--transition", default="fade")
+    s.add_argument("--transition", default="auto", help="auto = har jod par alag transition; scene mein \"transition\" se bhi")
+    s.add_argument("--no-whoosh", dest="whoosh", action="store_false", help="transition whoosh band")
     s.add_argument("--delogo", help="AI watermark hatao: x=568:y=1126:w=64:h=64")
     s.add_argument("--no-captions", action="store_true"); s.add_argument("--no-check", action="store_true")
     s.add_argument("--out", default="output/build.mp4")

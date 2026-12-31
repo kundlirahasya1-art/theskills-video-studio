@@ -16,7 +16,8 @@
   },
   "play_store": {
     "package": "ind.easymeds.app",
-    "show_badge": "only when Mohit confirms the app is live"
+    "status": "aane wala hai (31 Dec 2026: abhi live nahi)",
+    "show_badge": "only after it is live"
   },
   "todo": "Mohit se EasyMeds ke Instagram/YouTube/Facebook handle poochho aur yahan bharo"
 }

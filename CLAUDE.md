@@ -29,6 +29,7 @@ Mohit may write to Claude in any language or style (Hindi, Punjabi, Hinglish, En
 - **Photo → talking-head (lip-sync + head motion) plan likha hai:** `docs/photo-animation-plan.md` — ye `vs.py` ka
   kaam nahi hai (generative hai, edit nahi), alag chhota side-tool (SadTalker, M1 Mac par) banaya jaayega. Hand
   movement abhi scope se bahar hai (bahut heavy). Mac bridge se connect hote hi yahi set up/test karna hai.
+- **Raea (1 Jan 2027, Mohit):** 3D/motion graphics maker, installed on the Mac (`~/.local/bin/raea`, free, no key). Claude writes a `.tsx` scene, Mohit renders it on the Mac GPU, then vs.py adds brand, captions and music. Guide: `docs/raea.md`; first test `tools/raea/easymeds_test.tsx`.
 - Sab kaam `vs.py` ke subcommands se: slideshow, reel, textcards, shorts, captions. Pehle `python3 vs.py -h`.
 - Mohit ki input files `input/` me, output `output/` me. `input/` aur `output/` git me nahi jaate (.gitignore).
 - Brand ka naam: kundlirahasya, easymeds, theskills (brands/*.json). Rang/font wahin se.

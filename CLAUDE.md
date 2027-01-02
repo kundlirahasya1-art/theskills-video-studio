@@ -1,4 +1,4 @@
-# Claude ke liye niyam (is repo me)
+# Rules for Claude (in this repo)
 
 **START HERE (2 Jan 2027, every Claude account):** first read `verma-ai-company/docs/START-HERE.md` (clone `kundlirahasya1-art/verma-ai-company` if missing): every repo, skill, agent, plugin, Mac app and account we use.
 
@@ -12,72 +12,72 @@ Mohit may write to Claude in any language or style (Hindi, Punjabi, Hinglish, En
 - New project or repo: copy this rule into its CLAUDE.md on day one.
 
 
-- Mohit isko **"Verma Studio Editor"** bolte hain (29 Dec 2026 se) — folder/repo ka naam `theskills-video-studio` hi hai
-  (git clone links isi se bante hain, isko mat badalna), bas banner/README mein display-naam "Verma Studio Editor" hai.
-- Ye FFmpeg + Python (sirf standard library) ka video toolkit hai. Naya package install mat karo, network band ho sakta hai.
-- `slideshow` ka Ken-Burns zoom ab subject-aware + grain/vignette hai by default (29 Dec 2026, Mohit ne voice call mein
-  maanga) — `_bbox_centroid` (pehle se maujood, pure ffmpeg, koi pip install nahi) se zoom centre decide hota hai,
-  `--plain` se purana seedha-center wala wapas milta hai. CapCut jaise sticker/filter effects Mohit ko pasand nahi
-  ("chutiya" bola unhone) — koi bhi naya "effect" add karne se pehle ye yaad rakhna.
-- **Zoom kaanpna FIX (31 Dec 2026, Mohit kai baar bole):** Ken Burns mein `zoompan` KABHI mat lagana — wo har frame
-  x/y poore pixel par round karta hai aur yuv420 crop sirf even offset leta hai, isliye photo hilti/jhatke khaati hai.
-  Sahi tareeka (slideshow mein laga hai): `format=rgb24` → 2x canvas → `scale=...:eval=frame` (even size) → `crop` →
-  lanczos se final size. Pan ke liye 4x canvas. Naya effect likho to yahi pattern use karo.
-- **`--grade natural` (29 Dec 2026):** "color/lighting natural karo" wala ask isi se poora hota hai — halka
-  white-balance + bahut dheemi S-curve, koi tint/push nahi. Warm/cinema/bright/punch alag stylized looks hain,
-  inhe mat ghulao "natural" ke saath.
-- **Blender aur CapCut dono reject kiye Mohit ne (29 Dec 2026)** — Blender "ghanton ka kaam" hai (dedicated 3D artist
-  wala), CapCut mein "kuch khaas nahi" laga unhe. Dono route abhi ke liye band: agar future mein koi aur session
-  inko suggest kare, pehle Mohit se dobara confirm karo, zyada zor mat daalo.
-- **Blender dobara khula (2 Jan 2027, Mohit ne call par kaha "I am using Blender"):** 29 Dec ka reject ab hat gaya. Mac par Blender MCP juda hua hai (`mcp__remote-devices__Blender__*`). Bade 3D scene/building wale shots ke liye Director isse Raea ke saath option mein rakhe.
-- **Photo → talking-head (lip-sync + head motion) plan likha hai:** `docs/photo-animation-plan.md` — ye `vs.py` ka
-  kaam nahi hai (generative hai, edit nahi), alag chhota side-tool (SadTalker, M1 Mac par) banaya jaayega. Hand
-  movement abhi scope se bahar hai (bahut heavy). Mac bridge se connect hote hi yahi set up/test karna hai.
+- Mohit calls this **"Verma Studio Editor"** (since 29 Dec 2026) — the folder/repo name stays `theskills-video-studio`
+  (git clone links are built from it; do not change it); only the banner/README display name is "Verma Studio Editor".
+- This is an FFmpeg + Python (standard library only) video toolkit. Do not install new packages; the network may be off.
+- The `slideshow` Ken Burns zoom is now subject-aware + grain/vignette by default (29 Dec 2026, Mohit asked for it on a voice
+  call) — `_bbox_centroid` (already present, pure ffmpeg, no pip install) decides the zoom centre;
+  `--plain` brings back the old straight-centre one. Mohit does not like CapCut-style sticker/filter effects
+  (he strongly disliked them) — remember this before adding any new "effect".
+- **Zoom shake FIX (31 Dec 2026, Mohit said it several times):** NEVER use `zoompan` for Ken Burns — it rounds x/y to whole
+  pixels on every frame and a yuv420 crop only takes even offsets, so the photo wobbles/jerks.
+  The right method (used in slideshow): `format=rgb24` → 2x canvas → `scale=...:eval=frame` (even size) → `crop` →
+  lanczos to the final size. A 4x canvas for pans. When writing a new effect, use this same pattern.
+- **`--grade natural` (29 Dec 2026):** the "make the colour/lighting natural" request is met by this — a light
+  white balance + a very gentle S-curve, no tint/push. Warm/cinema/bright/punch are separate stylised looks;
+  do not mix them with "natural".
+- **Mohit rejected both Blender and CapCut (29 Dec 2026)** — Blender is "hours of work" (a job for a dedicated 3D
+  artist), and CapCut felt "nothing special" to him. Both routes are closed for now: if a future session
+  suggests them, first confirm with Mohit again and do not push hard.
+- **Blender reopened (2 Jan 2027, Mohit said on a call "I am using Blender"):** the 29 Dec rejection is now lifted. The Blender MCP is connected on the Mac (`mcp__remote-devices__Blender__*`). For big 3D scene/building shots, the Director should offer it as an option alongside Raea.
+- **Photo → talking-head (lip-sync + head motion) plan is written:** `docs/photo-animation-plan.md` — this is not a `vs.py`
+  job (it is generative, not editing); a separate small side tool (SadTalker, on the M1 Mac) will be built. Hand
+  movement is out of scope for now (too heavy). Set up/test this as soon as the Mac bridge connects.
 - **Raea (1 Jan 2027, Mohit):** 3D/motion graphics maker, installed on the Mac (`~/.local/bin/raea`, free, no key). Claude writes a `.tsx` scene, Mohit renders it on the Mac GPU, then vs.py adds brand, captions and music. Guide: `docs/raea.md`; first test `tools/raea/easymeds_test.tsx`.
-- **Director (1 Jan 2027, Mohit):** Sab repos ke upar ek agent (`.claude/skills/director/`, map `verma-ai-company/docs/DIRECTOR-MAP.md`); video/audio/photo kaam mein Director `docs/TOOLS.md` (17 tools: vs.py, FFmpeg, MoneyPrinterTurbo, Raea, Colab GPU, SadTalker, Gemini, FLUX, shader, ElevenLabs, Whisper, sounds, icons, ui-ux-pro-max, Jerry, Reel Reader, reel formats) se best tool chunta hai, Recommended pehle dikhata hai, fir kaam karwata hai.
-- Sab kaam `vs.py` ke subcommands se: slideshow, reel, textcards, shorts, captions. Pehle `python3 vs.py -h`.
-- Mohit ki input files `input/` me, output `output/` me. `input/` aur `output/` git me nahi jaate (.gitignore).
-- Brand ka naam: kundlirahasya, easymeds, theskills (brands/*.json). Rang/font wahin se.
-- Test pehle chhota (60 sec) phir poora. Output ka ek frame dekhkar caption ka size/position check karo.
-- Hindi captions: Devanagari font chahiye (Mac: Kohinoor Devanagari). Hinglish me bhi chalta hai.
-- AI-generated "hyper-realistic" clips yahan nahi banti: unrealistic vaade mat karo (docs/realism.md).
-- Kisi asli insaan ki shakal/awaaz ka deepfake mat banao.
-- Secrets (API key, token) kabhi file me mat daalo.
-- **Reel format template (27 Dec 2026):** `docs/template-ad-insight-explainer.md` — ek reusable "insight explainer" reel structure (talking-head + illustration cutaways + ek authority/statue card), teeno brands (kundlirahasya/easymeds/theskills) ke liye. Jab Mohit "is format mein" ya ek gyan/explainer-type reel maange, pehle ye doc padho.
-- **Video ke 3 level (Mohit, 31 Dec 2026), har project (KundliRahasya, EasyMeds, TheSkills, Kahani Factory) aur har platform:** (1) **Editing** = Verma Studio Editor (vs.py) + FFmpeg + MoneyPrinterTurbo ke graphics/effects/stock clips. (2) **AI video clips aur photos = Gemini** (Mohit ka subscription, Kundli Rahasya ID: Veo clips + Nano Banana photos). (3) **Awaaz = app se** (ElevenLabs; Mohit kisi aur app ki file dein to wahi). MoneyPrinterTurbo ki Madhur/Swara awaaz ab nahi (Mohit: sahi nahi lagi).
-- **Reel style "step series" (Mohit, 31 Dec 2026):** gyan/list wali har reel (KundliRahasya, EasyMeds, TheSkills, Kahani Factory trailer) is format mein: 1 sec hook (bada 2-line title + PEHLE/BAAD before-after slider), "3 of 10" counter + progress bar, har step ka card (bada title + problem pill + beech mein saaf picture + neeche khud type hota "> ..." box), section sign cards, aakhir mein checklist recap + "Save karo / Follow". Poora tareeka: `theskills-video-studio/docs/reel-style-step-series.md`.
-- **UI/UX design skill (31 Dec 2026, Mohit):** `.claude/skills/ui-ux-pro-max/` (MIT, `github.com/nextlevelbuilder/ui-ux-pro-max-skill`, wahi copy jo teeno website repos mein hai). Thumbnail, end card, poster, reel cards ke rang/font/layout chunne ke liye: `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --domain <domain>`. Brand ke apne rang `brands/*.json` pehle; ye sirf madad ke liye.
-- **AI photo maker (29 Dec 2026, Mohit ne maanga):** `python3 vs.py image` — Cloudflare Workers AI (FLUX.2 klein 4B default, roz free quota 10,000 neurons ≈ 45 photos 9:16, andaza). ID/token Mohit khud `~/.verma-studio.env` mein rakhte hain — kabhi repo/chat mein nahi. Same kirdaar ke liye `--characters` + `--ref`. Poori guide: `docs/ai-images.md`. Kahani Factory ka poora tareeka (script → prompts → photos → video): `docs/kahani-factory.md`. **Visuals (30 Dec 2026, Mohit):** MoneyPrinterTurbo (MIT, `~/Desktop/MoneyPrinterTurbo`) sirf stock video clips laane ke liye — `tools/mpt_visuals.sh`, guide `docs/moneyprinter-visuals.md`; editing hamesha isi repo (vs.py) se. Photo *video clip* (chalta hua AI video) abhi bhi yahan nahi banta.
-- **Gemini bhi kaam karta hai (16 Dec 2026 se):** AI se video clip ya Gemini-quality photo chahiye ho to wo kaam Mohit ke Kundli Rahasya Google ID (kundlirahasya1@gmail.com) ke Gemini account mein hota hai (pinned chat/skill "suresh"). Agar koi aisa task yahan aaye, Mohit ko bata do ki ye Gemini wali chat mein karna hai.
-- **Standing rule (Mohit, 16 Dec 2026) — har video par lagu, koi bhi brand, YouTube ho ya Instagram:**
-  **0. (Mohit, 31 Dec 2026, company professionalism; Pvt Ltd ki taraf) HAR video mein, chahe kisi bhi website/brand ki ho
-  (KundliRahasya, EasyMeds, TheSkills, Kahani Factory ya aage koi naya project): (a) us brand ka asli LOGO, (b) logo ke
-  neeche brand/website ka NAAM, (c) jahan-jahan brand maujood hai un sab ke asli icon + handle: Instagram, YouTube,
-  Facebook, aur app Play Store par live ho to Google Play badge bhi. Sab details `brands/<brand>.json` mein (logo,
-  site, socials, play_store). Jo field khaali (null) ho, Mohit se poochho aur json mein bharo; bina asli logo ke video
-  final/publish mat karo. Naya brand aaye to pehle uski `brands/<naam>.json` banao.**
-  1. **Brand ka apna logo asli use karo, khud mat banao.** Pehle brand ke apne repo me dekho (jaise `kundlirahasya` repo ka `brand/kr-video-logo-overlay.png`) — placeholder/invented logo kabhi mat banao.
-  2. Logo akela kabhi mat lagao — logo ke saath/neeche channel/brand ka naam bhi likha hona chahiye (top-left par, watermark jagah par).
-  3. Jahan bhi clips/photos chal rahi hon, un par kuch na kuch text zaroor dikhna chahiye, aur wo **animated** ho (fade/slide/typing jaisa kuch move/appear kare) — plain static text kabhi mat chhodo.
-  4. **Speed default normal/natural** — heavy slow-motion (2x se zyada stretch) sirf tab jab Mohit explicitly bole.
-  5. **Social icons (YouTube/Instagram/Facebook) asli downloaded logo se banao, hath se mat draw karo.** Npm package `simple-icons` se official brand-shape+color SVG nikalo, `rsvg-convert` se PNG banao (network allow hai for npm/pip registries):
+- **Director (1 Jan 2027, Mohit):** one agent above all repos (`.claude/skills/director/`, map `verma-ai-company/docs/DIRECTOR-MAP.md`); for video/audio/photo work the Director picks the best tool from `docs/TOOLS.md` (17 tools: vs.py, FFmpeg, MoneyPrinterTurbo, Raea, Colab GPU, SadTalker, Gemini, FLUX, shader, ElevenLabs, Whisper, sounds, icons, ui-ux-pro-max, Jerry, Reel Reader, reel formats), shows the Recommended one first, then gets the work done.
+- All work through `vs.py` subcommands: slideshow, reel, textcards, shorts, captions. Start with `python3 vs.py -h`.
+- Mohit's input files go in `input/`, output in `output/`. `input/` and `output/` do not go into git (.gitignore).
+- Brand names: kundlirahasya, easymeds, theskills (brands/*.json). Colours/fonts come from there.
+- Test short first (60 sec), then the full one. Look at one frame of the output to check the caption size/position.
+- Hindi captions: a Devanagari font is needed (Mac: Kohinoor Devanagari). Hinglish works too.
+- AI-generated "hyper-realistic" clips are not made here: do not make unrealistic promises (docs/realism.md).
+- Never make a deepfake of any real person's face/voice.
+- Never put secrets (API key, token) in a file.
+- **Reel format template (27 Dec 2026):** `docs/template-ad-insight-explainer.md` — a reusable "insight explainer" reel structure (talking head + illustration cutaways + an authority/statue card) for all three brands (kundlirahasya/easymeds/theskills). When Mohit asks for a reel "is format mein" (in this format) or a knowledge/explainer-type reel, read this doc first.
+- **The 3 video levels (Mohit, 31 Dec 2026), every project (KundliRahasya, EasyMeds, TheSkills, Kahani Factory) and every platform:** (1) **Editing** = Verma Studio Editor (vs.py) + FFmpeg + MoneyPrinterTurbo graphics/effects/stock clips. (2) **AI video clips and photos = Gemini** (Mohit's subscription, Kundli Rahasya ID: Veo clips + Nano Banana photos). (3) **Voice = from an app** (ElevenLabs; if Mohit gives a file from another app, use that). No more MoneyPrinterTurbo Madhur/Swara voices (Mohit: they did not sound right).
+- **Reel style "step series" (Mohit, 31 Dec 2026):** every knowledge/list reel (KundliRahasya, EasyMeds, TheSkills, Kahani Factory trailer) uses this format: a 1-second hook (big 2-line title + PEHLE/BAAD before-after slider), a "3 of 10" counter + progress bar, a card for each step (big title + problem pill + a clear picture in the middle + a self-typing "> ..." box below), section sign cards, and at the end a checklist recap + "Save karo / Follow". Full method: `theskills-video-studio/docs/reel-style-step-series.md`.
+- **UI/UX design skill (31 Dec 2026, Mohit):** `.claude/skills/ui-ux-pro-max/` (MIT, `github.com/nextlevelbuilder/ui-ux-pro-max-skill`, the same copy that is in all three website repos). For choosing colours/fonts/layout for thumbnails, end cards, posters and reel cards: `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --domain <domain>`. The brand's own colours in `brands/*.json` come first; this is only a help.
+- **AI photo maker (29 Dec 2026, Mohit asked for it):** `python3 vs.py image` — Cloudflare Workers AI (FLUX.2 klein 4B default, daily free quota 10,000 neurons ≈ 45 photos 9:16, andaza). Mohit keeps the ID/token himself in `~/.verma-studio.env` — never in the repo/chat. For the same character use `--characters` + `--ref`. Full guide: `docs/ai-images.md`. The full Kahani Factory method (script → prompts → photos → video): `docs/kahani-factory.md`. **Visuals (30 Dec 2026, Mohit):** MoneyPrinterTurbo (MIT, `~/Desktop/MoneyPrinterTurbo`) only for fetching stock video clips — `tools/mpt_visuals.sh`, guide `docs/moneyprinter-visuals.md`; editing always from this repo (vs.py). A photo *video clip* (moving AI video) is still not made here.
+- **Gemini also works (since 16 Dec 2026):** if an AI video clip or a Gemini-quality photo is needed, that work happens in the Gemini account on Mohit's Kundli Rahasya Google ID (kundlirahasya1@gmail.com) (pinned chat/skill "suresh"). If such a task comes here, tell Mohit it has to be done in the Gemini chat.
+- **Standing rule (Mohit, 16 Dec 2026) — applies to every video, any brand, YouTube or Instagram:**
+  **0. (Mohit, 31 Dec 2026, company professionalism; towards a Pvt Ltd) EVERY video, whichever website/brand it belongs to
+  (KundliRahasya, EasyMeds, TheSkills, Kahani Factory or any new project later), must have: (a) that brand's real LOGO, (b) the
+  brand/website NAME below the logo, (c) the real icon + handle for every place the brand exists: Instagram, YouTube,
+  Facebook, and the Google Play badge too if the app is live on the Play Store. All details are in `brands/<brand>.json` (logo,
+  site, socials, play_store). If a field is empty (null), ask Mohit and fill it in the json; do not finalise/publish a video
+  without the real logo. When a new brand comes, first create its `brands/<name>.json`.**
+  1. **Use the brand's own real logo; do not make one yourself.** First look in the brand's own repo (for example the `kundlirahasya` repo's `brand/kr-video-logo-overlay.png`) — never make a placeholder/invented logo.
+  2. Never put the logo alone — the channel/brand name must also be written next to/below it (top-left, in the watermark position).
+  3. Wherever clips/photos are playing, some text must always be visible on them, and it must be **animated** (something like a fade/slide/typing that moves/appears) — never leave plain static text.
+  4. **Speed defaults to normal/natural** — heavy slow motion (stretching more than 2x) only when Mohit explicitly asks.
+  5. **Make the social icons (YouTube/Instagram/Facebook) from the real downloaded logos; do not draw them by hand.** Take the official brand-shape+colour SVG from the npm package `simple-icons` and make a PNG with `rsvg-convert` (the network allows the npm/pip registries):
      ```
      cd /tmp && mkdir sm_icons && cd sm_icons && npm install simple-icons --no-save --silent
      cd node_modules/simple-icons/icons
      sed 's/<svg /<svg fill="#1877F2" /' facebook.svg > facebook_colored.svg   # FB blue
      sed 's/<svg /<svg fill="#E1306C" /' instagram.svg > instagram_colored.svg # IG pink
      sed 's/<svg /<svg fill="#FF0000" /' youtube.svg > youtube_colored.svg    # YT red
-     rsvg-convert -w 400 -h 400 facebook_colored.svg -o fb_icon.png   # waisa hi instagram/youtube ke liye
+     rsvg-convert -w 400 -h 400 facebook_colored.svg -o fb_icon.png   # the same for instagram/youtube
      ```
-     Ye official-jaisa shape+color icon deta hai (open-license, "follow us" use ke liye hi bana hai) — isse behtar kabhi mat samjho hath se draw kiya glyph use karna.
-  6. **Final approved layout (16 Dec 2026, "Sun in 1st House" video se):**
-     - Top-left: brand ka apna logo + naam (e.g. "Kundli Rahasya" + kundlirahasya.com), chhota sa.
-     - Top-right: YouTube ka real logo (upar se nikala), neeche channel ka naam.
-     - Bottom bar (poori video mein, caption se upar, ~110px): left Instagram icon + page handle, center website naam bada, right Facebook icon + page handle.
-     - **Center of frame hamesha clear** — koi overlay beech mein nahi, sirf corners/edges par.
-     - Video-wide ek hi full-frame transparent PNG overlay banao (sab elements uss par) aur ek hi ffmpeg `overlay=0:0` pass se poori video par laga do — har element alag-alag overlay karne se behtar.
-  7. **Background music/sound, scene-ke-mood ke hisaab se (29 Dec 2026)** — har video (Instagram/YouTube, koi bhi brand: KundliRahasya, EasyMeds, TheSkills, Kahani Factory) mein background music/sound zaroor ho, scene ke mood se match karta hua: horror scene → horror/tension sound, romantic/emotional scene → soft romantic music, suspense → tense score, waghera. Music/sound clips kahin se bhi (free/stock — Pixabay Audio, YouTube Audio Library, freesound.org waghera, license-free) le sakte hain. Voiceover/dialogue ke upar music ka volume kam rakho (ducking) taaki awaaz dab na jaaye. **Library (31 Dec 2026, Mohit):** Mac par `input/sounds/<mood>/` (list + licence: `input/sounds/SOURCES.md`); `--mood horror` (ya `horror:2`) se vs.py khud laga deta hai. Har script (KundliRahasya, TheSkills, EasyMeds, Kahani Factory) padh ke har scene ka mood chuno aur sound lagao, bina kahe. Nayi awaaz/effect chahiye to Pixabay se lao, page par "Content ID Registered" ho to mat lo, aur SOURCES.md mein jodo.
-- **Naya Mac aaye to yaad dilao (31 Dec 2026, Mohit):** Mohit naya MacBook (M5 ya latest) lenge. Jab bhi Mac bridge par koi naya device dikhe (get_device_info ka device naam "sajeers-macbook-air" se alag ho), sabse pehle Mohit ko bolo: "Naya Mac mila: LM Studio (free, offline AI, `lms` CLI) install karein?" Isse chhote kaam (captions, hashtags, title options, Jerry ke shuruaati idea) free mein honge aur Claude ke tokens bachenge; coding Claude se hi. Local AI ke liye RAM chip se zyada zaroori hai: 24 GB ya zyada lena (andaza). Purane MacBook Air par LM Studio mat lagao (31 Dec faisla: kamzor, koi kharcha nahi bachta). Naye device par sabse pehle "welcome list" dikhao: purane Mac par jo chalta tha (apps, Terminal tools, repos, skills, accounts) aur free cheezein ek-ek karke install karne ka offer: `verma-ai-company/docs/NEW-DEVICE-SETUP.md`. Har download se pehle Mohit ki haan; sign-in/key Mohit khud. Mac par kuch naya install ho to wo list update karo.
+     This gives an official-looking shape+colour icon (open licence, made exactly for "follow us" use) — never think a hand-drawn glyph is better than this.
+  6. **Final approved layout (16 Dec 2026, from the "Sun in 1st House" video):**
+     - Top-left: the brand's own logo + name (e.g. "Kundli Rahasya" + kundlirahasya.com), small.
+     - Top-right: YouTube's real logo (taken as above), with the channel name below.
+     - Bottom bar (throughout the video, above the captions, ~110px): Instagram icon + page handle on the left, the website name large in the centre, Facebook icon + page handle on the right.
+     - **The centre of the frame always stays clear** — no overlay in the middle, only at the corners/edges.
+     - Make a single video-wide full-frame transparent PNG overlay (all elements on it) and apply it to the whole video in a single ffmpeg `overlay=0:0` pass — better than overlaying each element separately.
+  7. **Background music/sound to match the scene's mood (29 Dec 2026)** — every video (Instagram/YouTube, any brand: KundliRahasya, EasyMeds, TheSkills, Kahani Factory) must have background music/sound that matches the scene's mood: horror scene → horror/tension sound, romantic/emotional scene → soft romantic music, suspense → tense score, and so on. Music/sound clips can come from anywhere (free/stock — Pixabay Audio, YouTube Audio Library, freesound.org and so on, licence-free). Keep the music volume lower under voiceover/dialogue (ducking) so the voice is not drowned. **Library (31 Dec 2026, Mohit):** on the Mac in `input/sounds/<mood>/` (list + licence: `input/sounds/SOURCES.md`); with `--mood horror` (or `horror:2`) vs.py adds it itself. Read every script (KundliRahasya, TheSkills, EasyMeds, Kahani Factory), choose the mood of each scene and add the sound, without being asked. If a new sound/effect is needed, get it from Pixabay; if the page says "Content ID Registered", do not take it; and add it to SOURCES.md.
+- **Remind Mohit when a new Mac arrives (31 Dec 2026, Mohit):** Mohit will buy a new MacBook (M5 or the latest). Whenever a new device appears on the Mac bridge (get_device_info's device name differs from "sajeers-macbook-air"), first of all tell Mohit: "Naya Mac mila: LM Studio (free, offline AI, `lms` CLI) install karein?" (New Mac found: install LM Studio?) With it, small jobs (captions, hashtags, title options, Jerry's first ideas) run free and save Claude tokens; coding stays with Claude. For local AI, RAM matters more than the chip: get 24 GB or more (andaza). Do not put LM Studio on the old MacBook Air (decision of 31 Dec: too weak, saves no cost). On a new device, first show the "welcome list": what ran on the old Mac (apps, Terminal tools, repos, skills, accounts) and an offer to install the free items one by one: `verma-ai-company/docs/NEW-DEVICE-SETUP.md`. Mohit's yes before every download; Mohit does sign-ins/keys himself. When something new is installed on the Mac, update that list.
 
 **Which tool, every task (Mohit, 1 Jan 2027, always):** before any task a tool can help with (video, audio, pictures, design, website, security), read `verma-ai-company/docs/WHICH-TOOL.md` and show Mohit the **Recommended** tool first (where, time, cost) plus 1-2 other options, as a multiple-choice question. Then start on the recommended one unless it costs money or cannot be undone. Mohit does not have to remember our tools.
 - **End card (2 Jan 2027, Mohit):** every reel ends on a full-screen branded card: centred logo, brand name, website, the CTA lines one by one (Like / Subscribe / Bell or Follow), then "Follow us" with the real YouTube, Instagram and Facebook icons. In `vs.py build` put `"endcard": true` in scenes.json (or pass `--endcard`); the last scene becomes the card background. Nothing on it may overlap.

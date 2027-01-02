@@ -1,55 +1,55 @@
 # Template: "Insight Explainer" reel (27 Dec 2026)
 
-Ek Instagram reel format dekha gaya (@aurreonn, "How Top Marketers Spot Winning Global
-Ad Trends") jo kaafi achha scroll-stop pattern hai. Yahan sirf uska **structure/style**
-likha hai (apne shabdon mein) — script/footage copy nahi, wo har brand/topic ke liye
-naya likhna hai. Teeno brands (kundlirahasya, easymeds, theskills) ke liye use ho sakta
-hai, jahan bhi "koi topic samjhao" ya "ek chhota gyan/insight reel" chahiye ho.
+We saw an Instagram reel format (@aurreonn, "How Top Marketers Spot Winning Global
+Ad Trends") with a very good scroll-stopping pattern. Only its **structure/style** is
+written here (in our own words) — no script or footage is copied; that has to be written
+fresh for each brand/topic. It can be used for all three brands (kundlirahasya, easymeds,
+theskills) wherever an "explain a topic" or "a short knowledge/insight reel" is needed.
 
-## Format ka structure (beats)
+## Structure of the format (beats)
 
-1. **Sticky hook title** (2 lines, bold, 1 keyword highlighted) — poori video ke
-   upar-beech mein pinned rehta hai, jaisa ek chhota banner. Ye bata deta hai video
-   kis baare mein hai, scroll karte hue bhi dikhta rahe.
-2. **Talking-head open** (person camera ke saamne, podcast setup — mic + laptop)
-   — ek line mein seedha core claim/thesis bolta hai. Caption bottom-third mein,
-   word-by-word highlight (jo bola ja raha hai wahi keyword alag rang mein).
-3. **Cutaway illustration cards** (2-4) — simple flat/line-art vector style (stock
-   illustration jaisa, photo-realistic nahi), ek-ek sub-point ko metaphor se
-   dikhate hain (jaise: rocket = shuruaat, pen = likhna/decide karna, log meeting
-   mein = business conversation, bhaagti crowd = competition/bheed). Caption
-   usi style mein continue hoti hai (same accent color).
-4. **Talking-head wapas** — agla logical step/transition bolta hai.
-5. **"Big idea" authority card** — ek black-and-white silhouette/statue/thinker
-   jaisi visual, sabse important ek-liner insight ke saath. Ye video ka
-   "gravity moment" hai — baaki sab normal pace mein hai, ye thoda zyada rukta hai.
-6. **Talking-head close/wrap** — takeaway ya halka CTA push.
-7. **Loop-friendly end** — aakhri frame ka mood/layout pehle hook jaisa rakho,
-   taaki autoplay loop seamless lage.
+1. **Sticky hook title** (2 lines, bold, 1 keyword highlighted) — stays pinned
+   at the upper middle of the whole video, like a small banner. It says what the
+   video is about and stays visible even while people scroll.
+2. **Talking-head open** (person facing the camera, podcast set-up — mic + laptop)
+   — states the core claim/thesis directly in one line. Caption in the bottom third,
+   word-by-word highlight (the keyword being spoken in a different colour).
+3. **Cutaway illustration cards** (2-4) — simple flat/line-art vector style (like
+   stock illustration, not photo-realistic), each showing one sub-point through a
+   metaphor (for example: rocket = a start, pen = writing/deciding, people in a
+   meeting = a business conversation, a running crowd = competition/crowding). The
+   caption continues in the same style (same accent colour).
+4. **Back to the talking head** — says the next logical step/transition.
+5. **"Big idea" authority card** — a black-and-white silhouette/statue/thinker
+   style visual, with the single most important one-line insight. This is the
+   video's "gravity moment" — everything else runs at normal pace; this holds a little longer.
+6. **Talking-head close/wrap** — the takeaway or a light CTA push.
+7. **Loop-friendly end** — keep the last frame's mood/layout like the first hook,
+   so the autoplay loop feels seamless.
 
-## Visual identity (consistent poore video mein)
+## Visual identity (consistent through the whole video)
 
 - Background: dark/black.
-- Ek hi accent color (cyan/blue jaisa) — sirf highlighted keywords aur
-  illustration ke key elements par, kahin aur nahi.
-- Caption font: bold sans-serif, bottom-third, chhote-chhote phrase-by-phrase
-  (poora sentence ek saath nahi, 2-4 words ek frame mein).
-- Illustration cutaways **flat/line-art** style — photo-realistic stock nahi
-  (alag dikhte hain talking-head se, isliye visual rhythm/pacing lagta hai).
-- Talking-head hamesha same setup/angle — consistency se "series/show" wala feel.
+- A single accent colour (cyan/blue-like) — only on highlighted keywords and the
+  key elements of illustrations, nowhere else.
+- Caption font: bold sans-serif, bottom third, short phrase-by-phrase chunks
+  (not a whole sentence at once; 2-4 words per frame).
+- Illustration cutaways in **flat/line-art** style — not photo-realistic stock
+  (they look different from the talking head, which gives visual rhythm/pacing).
+- The talking head always in the same set-up/angle — consistency gives a "series/show" feel.
 
-## Humara repo isse kaise banayega
+## How our repo will make it
 
-`vs.py` abhi illustration generate nahi karta (sirf existing clips/photos edit
-karta hai — root `CLAUDE.md` dekho). Is format ke 2 parts hain:
+`vs.py` does not generate illustrations yet (it only edits existing clips/photos
+— see the root `CLAUDE.md`). This format has 2 parts:
 
-- **Talking-head clips**: Mohit ki apni shoot (phone se bola hua).
-- **Illustration cutaways + statue/thinker card**: stock (Pexels/Pixabay, free
-  license) ya Canva se flat-style graphic bana ke PNG/short clip banao — AI se
-  "generate" nahi (wo kaam Gemini "suresh" skill ka hai, is repo ka nahi).
+- **Talking-head clips**: Mohit's own shoot (spoken on the phone).
+- **Illustration cutaways + statue/thinker card**: from stock (Pexels/Pixabay, free
+  licence) or make a flat-style graphic in Canva as a PNG/short clip — do not
+  "generate" it with AI (that is the job of the Gemini "suresh" skill, not this repo).
 
-Banane ka tareeka, `vs.py reel` se (clips = talking-head segments + cutaway
-image-clips is order mein, jaisa structure upar hai):
+How to build it, with `vs.py reel` (clips = talking-head segments + cutaway
+image clips in this order, as in the structure above):
 
 ```
 python3 vs.py reel --clips th1.mp4 card1.mp4 card2.mp4 th2.mp4 bigidea.mp4 th3.mp4 \
@@ -57,24 +57,23 @@ python3 vs.py reel --clips th1.mp4 card1.mp4 card2.mp4 th2.mp4 bigidea.mp4 th3.m
   --aspect 9:16 --hook "<2-line hook>" --cta site --grade cinema --fade
 ```
 
-- `script.txt` → `python3 vs.py captions --script script.txt --seconds <duration>`
-  se pehle `.srt` bana lo agar auto-timing manually adjust karni ho (phrase-by-phrase
-  chhoti lines rakho, poora sentence ek line mein mat likho — caption ka natural
-  break usi se aayega).
-- Ek static illustration ko "clip" banane ke liye (chhota zoom/pan ke saath):
-  `python3 vs.py slideshow --images bigidea.png --sec 3` jaisa ek chhota slideshow
-  bana ke `reel` ke clips list mein daal do.
-- Har brand ka apna accent color/font `brands/<naam>.json` se aata hai — reel ka
-  accent color wahi rakho (is format ka "ek hi accent color" rule apne brand ke
-  color ke saath follow hoga, naya cyan mat thoko agar brand ka apna rang kuch
-  aur hai).
-- Standing rules (logo, animated text, social icons, layout) root `CLAUDE.md`
-  se same lagte hain — ye template sirf *content/story structure* add karta hai,
-  overlay/branding rules nahi badalta.
+- `script.txt` → if you want to adjust the auto-timing by hand, first make an `.srt`
+  with `python3 vs.py captions --script script.txt --seconds <duration>` (keep short
+  phrase-by-phrase lines; do not write a whole sentence on one line — the caption's
+  natural break comes from that).
+- To turn a static illustration into a "clip" (with a small zoom/pan):
+  make a short slideshow such as `python3 vs.py slideshow --images bigidea.png --sec 3`
+  and add it to the `reel` clips list.
+- Each brand's own accent colour/font comes from `brands/<name>.json` — keep the reel's
+  accent colour the same (this format's "single accent colour" rule is followed with
+  the brand's own colour; do not force a new cyan if the brand's own colour is different).
+- The standing rules (logo, animated text, social icons, layout) from the root
+  `CLAUDE.md` apply the same way — this template only adds *content/story structure*;
+  it does not change the overlay/branding rules.
 
-## Kab use karo
+## When to use it
 
-Jab Mohit kahe "is format mein ek reel banao" ya kisi "insight/gyan/explainer"
-topic ka reel maange (jaise: "EasyMeds reminder ka ek fact reel", "KundliRahasya
-ka ek astrology myth-busting reel"), to ye 7-beat structure follow karo — topic
-aur script naya likho, format/pacing yahi rakho.
+When Mohit says "is format mein ek reel banao" (make a reel in this format) or asks for
+a reel on an "insight/knowledge/explainer" topic (for example: "an EasyMeds reminder fact
+reel", "a KundliRahasya astrology myth-busting reel"), follow this 7-beat structure —
+write a new topic and script, keep this format/pacing.

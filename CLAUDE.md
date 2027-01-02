@@ -1,5 +1,8 @@
 # Claude ke liye niyam (is repo me)
 
+**START HERE (2 Jan 2027, every Claude account):** first read `verma-ai-company/docs/START-HERE.md` (clone `kundlirahasya1-art/verma-ai-company` if missing): every repo, skill, agent, plugin, Mac app and account we use.
+
+
 **LANGUAGE RULE for all output (Mohit, 31 Dec 2026, very important, every project, today's and future ones):**
 Mohit may write to Claude in any language or style (Hindi, Punjabi, Hinglish, English, voice notes, slang, even abusive words). That is only how he talks to Claude. **Anything Claude makes for anyone else must be in clean, professional English (British spelling, e.g. "colour", "organisation"; never mixed):** emails, WhatsApp/SMS messages, Excel/Sheets, PPT/Slides, Word/Docs, PDFs, reports, proposals, invoices, website copy, app text, social posts, captions, commit messages and PR text.
 - Never put Hindi, Punjabi, Hinglish, slang or abusive words in such material, and never copy Mohit's chat wording into it. Rewrite his idea in polite, correct English.

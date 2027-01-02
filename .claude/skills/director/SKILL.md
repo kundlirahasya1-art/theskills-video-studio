@@ -17,6 +17,9 @@ Mohit gives the task; the Director decides which repo, skill, agent or tool does
 7. Load the chosen skill with the Skill tool (or follow the chosen repo's CLAUDE.md and PENDING.md) and do the work to the end.
 8. End with one line: which helper did it, and "Abhi ka agla kaam".
 
+## Watch the numbers (Mohit, 2 Jan 2027)
+- On every task, if traffic or usage numbers are available (weekly numbers, dashboards, logs), compare them with `verma-ai-company/docs/SCALE-TRIGGERS.md`. When a trigger is crossed, tell Mohit first, quoting the number and its source, with the cheapest next step. Suggest new tools, databases or servers only from numbers, never because of a name or a trend.
+
 ## Rules
 - Free first; anything paid waits for Mohit's yes.
 - Never spawn several agents for a small job; say first when a choice uses many tokens.

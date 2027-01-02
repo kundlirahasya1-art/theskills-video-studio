@@ -102,7 +102,9 @@ def build_ass(scenes, starts, durs, total, w, h, brand, opts):
     ]
     ev = lambda a, b, st, tx: L.append(f"Dialogue: 0,{_t(a)},{_t(b)},{st},{st},0,0,0,,{tx}")
     cx = w // 2
-    for sc, st, du in zip(scenes, starts, durs):
+    for k, (sc, st, du) in enumerate(zip(scenes, starts, durs)):
+        if opts.get("endcard") is not None and k == len(scenes) - 1:
+            continue
         if sc.get("text"):
             y0 = int(h * 0.19) + int(40 * s); y1 = int(h * 0.19)
             a, b = st + 0.15, st + du - 0.1
@@ -112,16 +114,28 @@ def build_ass(scenes, starts, durs, total, w, h, brand, opts):
                 ev(st + a, st + b + 0.15, "Cap", "{\\an2\\fad(120,120)}" + body)
     # brand: naam chip (logo ke bagal, x >= 230 @1080), website neeche beech mein
     name = opts.get("chip_text") or brand.get("name_en", "Kundli Rahasya")
-    ev(0, total, "Chip", "{\\an4\\pos(%d,%d)\\fad(500,0)}%s" % (int(232 * s), int(120 * s), name))
+    ev(0, opts["endcard"] if opts.get("endcard") is not None else total, "Chip", "{\\an4\\pos(%d,%d)\\fad(500,0)}%s" % (int(232 * s), int(120 * s), name))
     ev(0, total, "Site", "{\\an2\\pos(%d,%d)}%s" % (cx, h - int(30 * s), brand.get("site", "")))
     # end card: ek ke baad ek
     ec = opts.get("end_items") or []
-    if ec:
+    if opts.get("endcard") is not None:
+        # full-screen branded end card (2 Jan 2027): centred logo (overlay in the video graph), name, site,
+        # then the CTA lines one by one, then "Follow us" above the real social icons. Nothing overlaps.
+        tc = opts["endcard"]
+        L.insert(L.index("[Events]") - 1, f"Style: ECT,Arial,{int(92*s)},{_ass_col(hi)},{_ass_col(hi)},{_ass_col('#1A0B3B')},{_ass_col('#000000',128)},1,0,0,0,100,100,1,0,1,{4*s:.1f},{2*s:.1f},8,0,0,0,1")
+        L.insert(L.index("[Events]") - 1, f"Style: ECS,Arial,{int(54*s)},{_ass_col('#FFFFFF')},{_ass_col('#FFFFFF')},{_ass_col('#000000')},{_ass_col('#000000',160)},1,0,0,0,100,100,1,0,1,{3*s:.1f},{1*s:.1f},8,0,0,0,1")
+        L.insert(L.index("[Events]") - 1, f"Style: ECI,{font},{int(64*s)},{_ass_col(fg)},{_ass_col(fg)},{_ass_col('#1A0B3B')},{_ass_col('#000000',128)},1,0,0,0,100,100,0,0,1,{4*s:.1f},{2*s:.1f},8,0,0,0,1")
+        pop = "\\fad(250,0)\\t(0,300,\\fscx112\\fscy112)\\t(300,520,\\fscx100\\fscy100)"
+        ev(tc + 0.35, total, "ECT", "{\\an8\\pos(%d,%d)%s}%s" % (cx, int(860 * s), pop, _esc(brand.get("name_en", "Kundli Rahasya"))))
+        ev(tc + 0.6, total, "ECS", "{\\an8\\pos(%d,%d)\\fad(300,0)}%s" % (cx, int(975 * s), _esc(brand.get("site", ""))))
+        for i, item in enumerate(ec):
+            ev(tc + 1.0 + i * 0.9, total, "ECI", "{\\an8\\pos(%d,%d)%s}%s" % (cx, int((1100 + i * 100) * s), pop, _esc(item)))
+        ev(tc + 1.0 + len(ec) * 0.9, total, "ECS", "{\\an8\\pos(%d,%d)\\fad(300,0)}Follow us" % (cx, int((1130 + len(ec) * 100) * s)))
+    elif ec:
         t0 = total - 1.2 * len(ec) - 1.0
         for i, item in enumerate(ec):
             a = max(t0 + i * 1.2, 0); b = total
-            ev(a, b, "End", "{\\an2\\fad(300,0)\\move(%d,%d,%d,%d,0,350)}%s" % (cx, int(h * 0.62 - i * 0), cx, int(h * 0.58 - i * 0), _esc(item)) if False else
-               "{\\an2\\pos(%d,%d)\\fad(300,0)\\t(0,350,\\fscx115\\fscy115)\\t(350,600,\\fscx100\\fscy100)}%s" % (cx, int(h * 0.66 - (len(ec) - 1 - i) * 100 * s), _esc(item)))
+            ev(a, b, "End", "{\\an2\\pos(%d,%d)\\fad(300,0)\\t(0,350,\\fscx115\\fscy115)\\t(350,600,\\fscx100\\fscy100)}%s" % (cx, int(h * 0.66 - (len(ec) - 1 - i) * 100 * s), _esc(item)))
     return "\n".join(L) + "\n"
 
 
@@ -194,6 +208,7 @@ def cmd_build(a):
             (tmp / "l.txt").write_text("\n".join(f"file '{p}'" for p in paths))
             _run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", tmp / "l.txt", "-c", "copy", joined])
         # 4) ass + overlay + audio
+        use_card = bool((isinstance(sj, dict) and sj.get("endcard")) or getattr(a, "endcard", False)) and len(scenes) > 1
         end_items = []
         if isinstance(sj, dict) and sj.get(f"end_{a.platform}"):
             end_items = sj[f"end_{a.platform}"]
@@ -202,7 +217,8 @@ def cmd_build(a):
         elif a.platform == "instagram":
             end_items = ["फ़ॉलो करें"]
         (tmp / "t.ass").write_text(build_ass(scenes, starts, durs, total, w, h, brand,
-                                             {"end_items": end_items, "no_captions": a.no_captions}), encoding="utf-8")
+                                             {"end_items": end_items, "no_captions": a.no_captions,
+                                              "endcard": (starts[-1] + 0.25) if use_card else None}), encoding="utf-8")
         logo = Path(a.logo) if a.logo else (HERE / brand["logo"] if brand.get("logo") else None)
         cmd = ["ffmpeg", "-y", "-i", joined]
         idx, vi, mi, li = 1, None, None, None
@@ -215,9 +231,27 @@ def cmd_build(a):
         s = min(w, h) / 1080.0
         fc, cur = [], "0:v"
         fc.append(f"[{cur}]drawbox=x=0:y=ih-{int(110*s)}:w=iw:h={int(110*s)}:color=black@0.55:t=fill[bar]"); cur = "bar"
+        icons = HERE / "brands" / "assets" / "social-row.png"
+        ii = None
+        if use_card and icons.exists():
+            cmd += ["-loop", "1", "-i", icons]; ii = idx; idx += 1
         if li:
-            fc.append(f"[{li}:v]crop=220:220:0:0,scale={int(220*s)}:-1,format=rgba[lg]")
-            fc.append(f"[{cur}][lg]overlay=0:0:shortest=1[lo]"); cur = "lo"
+            if use_card:
+                tc = starts[-1] + 0.25
+                fc.append(f"[{li}:v]crop=240:240:0:0,format=rgba,split=2[lg0][lb0]")
+                fc.append(f"[lg0]crop=220:220:0:0,scale={int(220*s)}:-1[lg]")
+                fc.append(f"[{cur}][lg]overlay=0:0:shortest=1:enable='lt(t,{tc:.2f})'[lo]"); cur = "lo"
+                fc.append(f"[{cur}]drawbox=x=0:y=0:w=iw:h=ih:color=black@0.62:t=fill:enable='gte(t,{tc:.2f})'[dim]"); cur = "dim"
+                fc.append(f"[lb0]scale={int(400*s)}:-1,fade=t=in:st={tc:.2f}:d=0.5:alpha=1[lb]")
+                fc.append(f"[{cur}][lb]overlay=(W-w)/2:{int(400*s)}:shortest=1:enable='gte(t,{tc:.2f})'[lc]"); cur = "lc"
+                if ii:
+                    ti = tc + 1.0 + len(end_items) * 0.9 + 0.3
+                    yy = int((1130 + len(end_items) * 100 + 80) * s)
+                    fc.append(f"[{ii}:v]format=rgba,scale={int(570*s)}:-1,fade=t=in:st={ti:.2f}:d=0.4:alpha=1[ic]")
+                    fc.append(f"[{cur}][ic]overlay=(W-w)/2:{yy}:shortest=1:enable='gte(t,{ti:.2f})'[li2]"); cur = "li2"
+            else:
+                fc.append(f"[{li}:v]crop=220:220:0:0,scale={int(220*s)}:-1,format=rgba[lg]")
+                fc.append(f"[{cur}][lg]overlay=0:0:shortest=1[lo]"); cur = "lo"
         fc.append(f"[{cur}]noise=alls=5:allf=t+u,vignette=angle=PI/5,ass=t.ass[v]")  # halka grain + vignette
         amap = None
         if vi and mi:
@@ -278,6 +312,7 @@ def add_parser(sp, ASPECTS_, defaults=None):
     s.add_argument("--platform", default="youtube", choices=["youtube", "instagram", "none"], help="end card ke shabd")
     s.add_argument("--xfade", type=float, default=0.4)
     s.add_argument("--transition", default="auto", help="auto = har jod par alag transition; scene mein \"transition\" se bhi")
+    s.add_argument("--endcard", action="store_true", help="last scene becomes a full-screen branded end card (logo, name, site, CTA, social icons)")
     s.add_argument("--no-whoosh", dest="whoosh", action="store_false", help="transition whoosh band")
     s.add_argument("--delogo", help="AI watermark hatao: x=568:y=1126:w=64:h=64")
     s.add_argument("--no-captions", action="store_true"); s.add_argument("--no-check", action="store_true")

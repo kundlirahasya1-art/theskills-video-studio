@@ -22,6 +22,8 @@ One place for every video, audio and picture tool that Verma Studio Editor can u
 | 16 | **Reel Reader** | Learning from other reels: caption, frames, speech | Built-in browser + Mac | account skill "skillforge" | Free | verma-ai-company |
 | 17 | **Reel formats** | Step series, insight explainer | Templates | docs | Free | docs/reel-style-step-series.md, docs/template-ad-insight-explainer.md |
 
+**Note (2 January 2027):** Mohit found the Raea graphics too cartoon-like for Kundli Rahasya reels. Use Gemini realistic clips and photos for those; keep Raea for titles, charts and simple motion graphics only when he asks.
+
 ## Machines
 - **MacBook Air (M1, Apple Silicon)**: Raea, MoneyPrinterTurbo, Whisper, SadTalker, Docker. One heavy job at a time.
 - **Cloud container**: vs.py, FFmpeg, procedural photos, Playwright renders. No GPU.

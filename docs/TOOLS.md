@@ -20,6 +20,7 @@ One place for every video, audio and picture tool that Verma Studio Editor can u
 | 14 | **ui-ux-pro-max** | Colours, fonts, layout for thumbnails, cards, posters | Cloud | `.claude/skills/ui-ux-pro-max/` | Free | its SKILL.md |
 | 15 | **Jerry** | Kahani Factory stories, scripts, prompts, publish packs | Claude | `.claude/skills/jerry/` | Free | its SKILL.md |
 | 16 | **Reel Reader** | Learning from other reels: caption, frames, speech | Built-in browser + Mac | account skill "skillforge" | Free | verma-ai-company |
+| 18 | **Blender** (reopened by Mohit, 2 Jan 2027) | Big 3D scenes, buildings, detailed models | Mac (Blender app + Blender MCP) | `mcp__remote-devices__Blender__*` tools | Free | — |
 | 17 | **Reel formats** | Step series, insight explainer | Templates | docs | Free | docs/reel-style-step-series.md, docs/template-ad-insight-explainer.md |
 
 **Note (2 January 2027):** Mohit found the Raea graphics too cartoon-like for Kundli Rahasya reels. Use Gemini realistic clips and photos for those; keep Raea for titles, charts and simple motion graphics only when he asks.

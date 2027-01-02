@@ -29,6 +29,7 @@ Mohit may write to Claude in any language or style (Hindi, Punjabi, Hinglish, En
 - **Blender aur CapCut dono reject kiye Mohit ne (29 Dec 2026)** — Blender "ghanton ka kaam" hai (dedicated 3D artist
   wala), CapCut mein "kuch khaas nahi" laga unhe. Dono route abhi ke liye band: agar future mein koi aur session
   inko suggest kare, pehle Mohit se dobara confirm karo, zyada zor mat daalo.
+- **Blender dobara khula (2 Jan 2027, Mohit ne call par kaha "I am using Blender"):** 29 Dec ka reject ab hat gaya. Mac par Blender MCP juda hua hai (`mcp__remote-devices__Blender__*`). Bade 3D scene/building wale shots ke liye Director isse Raea ke saath option mein rakhe.
 - **Photo → talking-head (lip-sync + head motion) plan likha hai:** `docs/photo-animation-plan.md` — ye `vs.py` ka
   kaam nahi hai (generative hai, edit nahi), alag chhota side-tool (SadTalker, M1 Mac par) banaya jaayega. Hand
   movement abhi scope se bahar hai (bahut heavy). Mac bridge se connect hote hi yahi set up/test karna hai.

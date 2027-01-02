@@ -57,3 +57,6 @@ looked like clip-art, so use shaders.
 - Render: `python3 tools/procedural/shot.py 1080 out.png tools/procedural/earth_sunrise.html` (needs Playwright + Chrome
   with `--use-angle=swiftshader`).
 - Good for space, sky, abstract light. For people, temples or real places use Gemini (Nano Banana / Veo).
+
+## Variant: character story + data cards (2 January 2027, reel DgRFBIRsiP4 by @saurabhsingh.swe)
+One simple cartoon character (for example a customer ordering food) walks through the story; after each step the reel cuts to a clean dark card that explains that step (title, small diagram, one-line caption). Ends with a recap card ("Save karo" with the list) and a question card that asks viewers to comment. Length in the original: about 160 s, too long for us: aim for 45-60 s. Build the character scenes and cards in Raea (`docs/raea.md`), then brand, captions and music in vs.py. Good fit: TheSkills ("how a clinic booking works"), EasyMeds (The Reflex Arc step by step, no medical claims), KundliRahasya (how a kundli is made).
